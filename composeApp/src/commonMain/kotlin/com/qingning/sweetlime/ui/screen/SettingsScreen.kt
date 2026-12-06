@@ -43,6 +43,7 @@ import com.qingning.sweetlime.ui.effect.HyperOsStyle
 import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
 import com.qingning.sweetlime.core.i18n.AppLanguage
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -78,6 +79,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.ui.components.TiltPressCard
 import com.qingning.sweetlime.ui.components.OpaqueDropdownPopupTheme
 import com.qingning.sweetlime.ui.components.Os4DropdownPreference
+import com.qingning.sweetlime.ui.components.Os4SpinnerPreference
 
 @Composable
 fun SettingsScreen(
@@ -234,9 +236,9 @@ fun SettingsScreen(
                         add(AppLanguage.AUTO_CODE to tr("跟随系统"))
                         AppLanguage.entries.forEach { add(it.code to it.label) }
                     }
-                    Os4DropdownPreference(
+                    Os4SpinnerPreference(
                         title = tr("语言"),
-                        items = languageOptions.map { it.second },
+                        items = languageOptions.map { DropdownItem(text = it.second) },
                         selectedIndex = languageOptions.indexOfFirst { it.first == settings.language }.coerceAtLeast(0),
                         startAction = { RowStartIcon(rememberLanguageIcon()) },
                         onSelectedIndexChange = { index ->

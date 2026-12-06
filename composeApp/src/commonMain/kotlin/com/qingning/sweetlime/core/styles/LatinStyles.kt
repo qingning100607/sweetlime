@@ -63,6 +63,14 @@ private fun circledTransform(char: Char): String? = when {
     else -> null
 }
 
+private fun smallCircledTransform(char: Char): String? = when {
+    char in 'A'..'Z' -> codePointToString(0x24D0 + (char - 'A'))
+    char in 'a'..'z' -> codePointToString(0x24D0 + (char - 'a'))
+    char == '0' -> codePointToString(0x24EA)
+    char in '1'..'9' -> codePointToString(0x2460 + (char - '1'))
+    else -> null
+}
+
 private fun boldCircledTransform(char: Char): String? {
     val upper = when {
         char in 'A'..'Z' -> char
@@ -152,6 +160,9 @@ internal val latinStyles: List<TextTransform>
     mathStyle("latin_monospace", "等宽体", 0x1D670, 0x1D68A, 0x1D7F6),
     nativeStyle("latin_bold_circled", "粗圆圈", StyleGroup.LATIN) { input ->
         mapEach(input) { boldCircledTransform(it) }
+    },
+    nativeStyle("latin_circled_small", "小圆圈体", StyleGroup.LATIN) { input ->
+        mapEach(input) { smallCircledTransform(it) }
     },
     nativeStyle("latin_squared", "方块字母", StyleGroup.LATIN) { input ->
         mapEach(input) { squaredTransform(it) }

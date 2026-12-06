@@ -3112,7 +3112,8 @@ private val symbolBaseCategories: List<SymbolCategory> = listOf(
     sc41(),
     sc42(),
     sc43(),
-)
+) + symbolMoreCategories
+
 
 internal val SYMBOL_EXTRA_START: Int = symbolBaseCategories.size
 

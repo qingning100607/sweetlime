@@ -14,13 +14,13 @@ class SymbolDataI18nTest {
     fun categoryTitlesFollowLanguage() {
         AppLocale.apply(AppLanguage.ZH)
         val zh = SYMBOL_CATEGORIES.slice(SYMBOL_BASE_RANGE).map { it.title }
-        assertEquals(44, zh.size, "分类数量变了，词表要跟着补")
+        assertEquals(56, zh.size, "分类数量变了，词表要跟着补")
         assertEquals("常用符号", zh.first())
         assertTrue(zh.all { hasHanzi(it) }, "简体下分类名应当都是中文")
 
         AppLocale.apply(AppLanguage.EN)
         val en = SYMBOL_CATEGORIES.slice(SYMBOL_BASE_RANGE).map { it.title }
-        assertEquals(44, en.size)
+        assertEquals(56, en.size)
         val leftover = SYMBOL_CATEGORIES.map { it.title }.filter { hasHanzi(it) }
         assertTrue(leftover.isEmpty(), "英文下仍有中文分类名：" + leftover.joinToString())
         assertEquals("Common symbols", en.first())

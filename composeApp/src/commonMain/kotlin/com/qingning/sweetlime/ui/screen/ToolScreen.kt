@@ -406,6 +406,9 @@ private val SYMBOL_SECTIONS: List<Pair<String, List<Int>>> = listOf(
     "数学与单位" to (18..23).toList(),
     "星座与形状" to (24..30).toList(),
     "文字与符号" to (31..43).toList(),
+    "表情与图案" to (44..49).toList(),
+    "隐形与装饰" to (50..51).toList(),
+    "其他语言文字" to (52..55).toList(),
 )
 
 private val SYMBOL_MORE_SECTIONS: List<Pair<String, List<Int>>> = listOf(

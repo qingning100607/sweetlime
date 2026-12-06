@@ -66,8 +66,8 @@ android {
         applicationId = "com.qingning.sweetlime"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2991
-        versionName = "2.9.91"
+        versionCode = 2992
+        versionName = "2.9.92"
     }
     signingConfigs {
         create("release") {
