@@ -7,6 +7,9 @@ object UpdateChecker {
     const val FALLBACK_FEED_URL: String =
         "https://raw.githubusercontent.com/qingning100607/sweetlime/master/version.json"
 
+    const val FALLBACK_MIRROR_URL: String =
+        "https://cdn.jsdelivr.net/gh/qingning100607/sweetlime@master/version.json"
+
     const val RELEASES_PAGE_URL: String =
         "https://github.com/qingning100607/sweetlime/releases"
 
@@ -44,7 +47,19 @@ object UpdateChecker {
 
         var feed = parseFeed(httpGetText(FEED_URL).orEmpty())
 
-        if (feed == null) feed = parseFeed(httpGetText(FALLBACK_FEED_URL).orEmpty())
+        for (mirror in listOf(FALLBACK_FEED_URL, FALLBACK_MIRROR_URL)) {
+            if (feed != null && !feed.notes.isNullOrBlank()) break
+            val fallback = parseFeed(httpGetText(mirror).orEmpty()) ?: continue
+            feed = if (feed == null) {
+                fallback
+            } else {
+                feed.copy(
+                    notes = feed.notes ?: fallback.notes,
+                    apkUrl = feed.apkUrl ?: fallback.apkUrl,
+                    pageUrl = feed.pageUrl ?: fallback.pageUrl,
+                )
+            }
+        }
         val latest = feed?.version ?: return Result.Failed(current)
         return if (compareVersions(latest, current) > 0) {
             Result.Newer(latest, current, feed.pageUrl, feed.apkUrl, feed.notes)
@@ -80,8 +95,14 @@ object UpdateChecker {
         (APK_URL_PATTERN.find(text) ?: KEYED_APK_PATTERN.find(text))?.groupValues?.getOrNull(1)
 
     private fun bodyText(text: String): String? {
-        val raw = (BODY_PATTERN.find(text) ?: KEYED_NOTES_PATTERN.find(text))
-            ?.groupValues?.getOrNull(1) ?: return null
+        val matched = BODY_PATTERN.find(text) ?: KEYED_NOTES_PATTERN.find(text)
+        if (matched != null) return cleanupNotes(decodeEscapes(matched.groupValues[1]))
+        val fromArray = notesArrayText(text)
+        if (fromArray != null) return fromArray
+        return cleanupNotes(decodeEscapes(text))
+    }
+
+    private fun decodeEscapes(raw: String): String {
         val out = StringBuilder(raw.length)
         var i = 0
         while (i < raw.length) {
@@ -97,11 +118,8 @@ object UpdateChecker {
                     '/' -> out.append('/')
                     'u' -> {
                         val hex = raw.substring(i + 2, minOf(i + 6, raw.length))
-                        val code = hex.toIntOrNull(16)
-                        if (code != null) {
-                            out.append(code.toChar())
-                            i += 4
-                        }
+                        errorBody(hex)?.let { out.append(it) }
+                        i += 4
                     }
                     else -> out.append(next)
                 }
@@ -111,7 +129,92 @@ object UpdateChecker {
                 i++
             }
         }
-        return out.toString().trim().ifBlank { null }
+        return out.toString()
+    }
+
+    private fun errorBody(hex: String): Char? = hex.toIntOrNull(16)?.toChar()
+
+    private fun cleanupNotes(raw: String): String? {
+        val lines = raw.split('\n')
+            .map { it.trimEnd() }
+            .filterNot { it.trimStart().startsWith('#') }
+        return lines.joinToString("\n").trim().ifBlank { null }
+    }
+
+    private fun notesArrayText(text: String): String? {
+        val key = NOTES_ARRAY_KEY.find(text) ?: return null
+        val bracket = text.indexOf('[', key.range.last + 1)
+        if (bracket < 0) return null
+        var depth = 0
+        var index = bracket
+        var inString = false
+        var end = -1
+        while (index < text.length) {
+            val ch = text[index]
+            if (inString) {
+                if (ch == '\\') {
+                    index += 2
+                    continue
+                }
+                if (ch == '"') inString = false
+                index++
+                continue
+            }
+            when (ch) {
+                '"' -> inString = true
+                '[' -> depth++
+                ']' -> {
+                    depth--
+                    if (depth == 0) {
+                        end = index
+                    }
+                }
+            }
+            if (end >= 0) break
+            index++
+        }
+        if (end < 0) return null
+        val body = text.substring(bracket + 1, end)
+        val items = mutableListOf<String>()
+        var cursor = 0
+        while (cursor < body.length) {
+            val quote = body.indexOf('"', cursor)
+            if (quote < 0) break
+            var i = quote + 1
+            val sb = StringBuilder()
+            while (i < body.length) {
+                val ch = body[i]
+                if (ch == '\\' && i + 1 < body.length) {
+                    when (val next = body[i + 1]) {
+                        'n' -> sb.append('\n')
+                        'r' -> sb.append('\r')
+                        't' -> sb.append('\t')
+                        'b' -> sb.append('\b')
+                        '"' -> sb.append('"')
+                        '\\' -> sb.append('\\')
+                        '/' -> sb.append('/')
+                        'u' -> {
+                            val hex = body.substring(i + 2, minOf(i + 6, body.length))
+                            errorBody(hex)?.let { sb.append(it) }
+                            i += 4
+                        }
+                        else -> sb.append(next)
+                    }
+                    i += 2
+                    continue
+                }
+                if (ch == '"') {
+                    i++
+                    break
+                }
+                sb.append(ch)
+                i++
+            }
+            items.add(sb.toString())
+            cursor = i
+        }
+        if (items.isEmpty()) return null
+        return cleanupNotes(items.joinToString("\n") { "- $it" })
     }
 
     private fun releaseLink(text: String): String? {
@@ -138,7 +241,10 @@ object UpdateChecker {
     private val APK_URL_PATTERN = Regex("\"browser_download_url\"\\s*:\\s*\"(https://[^\"]+\\.apk)\"")
 
     private val BODY_PATTERN = Regex("\"body\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+
     private val KEYED_NOTES_PATTERN = Regex("\"notes\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")
+
+    private val NOTES_ARRAY_KEY = Regex("\"notes\"\\s*:")
 
     private val KEYED_APK_PATTERN = Regex("\"apk\"\\s*:\\s*\"(https://[^\"]+)\"")
 

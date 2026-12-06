@@ -162,4 +162,27 @@ class UpdateCheckerTest {
             feed?.pageUrl,
         )
     }
+
+    @Test
+    fun readsNotesArrayFromVersionJson() {
+        val feed = UpdateChecker.parseFeed(
+            """{"version":"2.9.92","url":"https://github.com/a/b/releases/tag/v2.9.92","notes":["第一条","第二条"]}""",
+        )
+        assertEquals("2.9.92", feed?.version)
+        assertEquals("- 第一条\n- 第二条", feed?.notes)
+    }
+
+    @Test
+    fun readsNotesWithoutMarkdownHeading() {
+        val feed = UpdateChecker.parseFeed(
+            """{"tag_name":"v2.9.92","body":"## 本次更新\n- 第一条\n- 第二条"}""",
+        )
+        assertEquals("- 第一条\n- 第二条", feed?.notes)
+    }
+
+    @Test
+    fun skipsNotesForRateLimitBody() {
+        val feed = UpdateChecker.parseFeed(releaseJson)
+        assertEquals("修了几个问题", feed?.notes)
+    }
 }

@@ -16,6 +16,18 @@ val signingProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+val appVersionName = "2.9.92"
+val appVersionCode = 2992
+
+run {
+    val appInfo = file("src/commonMain/kotlin/com/qingning/sweetlime/core/AppInfo.kt")
+    val declared = Regex("APP_VERSION: String = \"([^\"]+)\"")
+        .find(appInfo.readText())?.groupValues?.getOrNull(1)
+    require(declared == appVersionName) {
+        "AppInfo.APP_VERSION(`$declared`) 与 build.gradle.kts 的 versionName(`$appVersionName`) 不一致，请同步后再构建"
+    }
+}
+
 kotlin {
     androidTarget {
         compilerOptions {
@@ -66,8 +78,8 @@ android {
         applicationId = "com.qingning.sweetlime"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 2992
-        versionName = "2.9.92"
+        versionCode = appVersionCode
+        versionName = appVersionName
     }
     signingConfigs {
         create("release") {
