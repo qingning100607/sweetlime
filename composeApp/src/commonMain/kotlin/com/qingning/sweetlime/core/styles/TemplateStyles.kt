@@ -31,7 +31,6 @@ internal class TemplateStyle(
 
 internal val symbolStyles: List<TextTransform>
     get() = listOf(
-    TemplateStyle("tx_1", "删除线", StyleGroup.SYMBOL, "", "̶", "̶"),
     TemplateStyle("tx_2", "上划线", StyleGroup.SYMBOL, "", "̄", "̄"),
     TemplateStyle("tx_3", "下划线", StyleGroup.SYMBOL, "", "꯭", "꯭"),
     TemplateStyle("tx_4", "一根毛1", StyleGroup.SYMBOL, "", "", " ༽"),

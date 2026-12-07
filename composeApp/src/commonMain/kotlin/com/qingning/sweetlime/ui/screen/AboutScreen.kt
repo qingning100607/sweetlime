@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.sp
 import com.qingning.sweetlime.core.APP_VERSION
 import com.qingning.sweetlime.core.AUTHOR_NAME
 import com.qingning.sweetlime.core.AUTHOR_LINK
-import com.qingning.sweetlime.core.COMMUNITY_GROUP
 import com.qingning.sweetlime.core.COMMUNITY_LINK
 import com.qingning.sweetlime.core.REPO_URL
 import com.qingning.sweetlime.core.i18n.tr
@@ -384,12 +383,12 @@ private fun AboutContent(
                     FrostedCard(backdrop, blurEnable, cardBlend, scrollProgress) {
                         BasicComponent(
                             title = tr("作者"),
-                            summary = AUTHOR_NAME + " • " + tr("瞳孔和心跳的距离 在与你对视时清零"),
+                            summary = AUTHOR_NAME + " • " + "𝗖𝗶𝗮𝗹𝗹𝗼～(∠・ω< )⌒☆",
                             onClick = { onOpenUrl(AUTHOR_LINK) },
                         )
                         BasicComponent(
                             title = tr("交流群"),
-                            summary = trf("QQ 群 {}", COMMUNITY_GROUP),
+                            summary = "点击跳转群聊欢迎提交建议与bug反馈",
                             onClick = { onOpenUrl(COMMUNITY_LINK) },
                         )
                     }
