@@ -383,12 +383,12 @@ private fun AboutContent(
                     FrostedCard(backdrop, blurEnable, cardBlend, scrollProgress) {
                         BasicComponent(
                             title = tr("作者"),
-                            summary = AUTHOR_NAME + " • " + "𝗖𝗶𝗮𝗹𝗹𝗼～(∠・ω< )⌒☆",
+                            summary = AUTHOR_NAME,
                             onClick = { onOpenUrl(AUTHOR_LINK) },
                         )
                         BasicComponent(
                             title = tr("交流群"),
-                            summary = "点击跳转群聊欢迎提交建议与bug反馈",
+                            summary = tr("点击跳转欢迎提交𝙗𝙪𝙜与建议"),
                             onClick = { onOpenUrl(COMMUNITY_LINK) },
                         )
                     }
