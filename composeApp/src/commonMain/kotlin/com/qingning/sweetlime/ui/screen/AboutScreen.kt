@@ -388,7 +388,7 @@ private fun AboutContent(
                         )
                         BasicComponent(
                             title = tr("交流群"),
-                            summary = tr("点击跳转欢迎提交𝙗𝙪𝙜与建议"),
+                            summary = tr("点击跳转 欢迎提交𝙗𝙪𝙜与建议"),
                             onClick = { onOpenUrl(COMMUNITY_LINK) },
                         )
                     }
