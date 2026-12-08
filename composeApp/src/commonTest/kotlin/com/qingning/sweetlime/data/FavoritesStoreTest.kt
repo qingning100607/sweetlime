@@ -4,6 +4,7 @@ import com.qingning.sweetlime.core.KeyValueStore
 import com.qingning.sweetlime.core.TransformItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class FavoritesStoreTest {
@@ -81,7 +82,7 @@ class FavoritesStoreTest {
 
         val favorites = FavoritesStore(store)
         assertEquals(2, favorites.keys.size)
-        assertTrue(favorites.contains(favKey("latin_bold", "苹果")))
+        assertTrue(favorites.keys.contains(favKey("latin_bold", "苹果")))
 
         assertTrue(store.getStringSet("favorites_legacy_set").isEmpty())
         assertEquals(favorites.keys.toList(), FavoritesStore(store).keys.toList())
@@ -97,5 +98,41 @@ class FavoritesStoreTest {
 
         assertEquals(listOf(key), favorites.keys.toList())
         assertEquals(listOf(key), FavoritesStore(store).keys.toList())
+    }
+
+    @Test
+    fun dropsGroupMapEntryForMissingGroup() {
+        val store = FakeStore()
+        val favorites = FavoritesStore(store)
+        favorites.addGroup("甲")
+        val key = favKey("latin_bold", "苹果")
+        favorites.toggle(key)
+        favorites.moveTo(key, "甲")
+
+        store.putString("favorite_groups", "")
+
+        val reopened = FavoritesStore(store)
+        assertEquals("", reopened.groupOf(key))
+        assertTrue(reopened.keys.contains(key))
+    }
+
+    @Test
+    fun containsRequiresGroup() {
+        val store = FakeStore()
+        val favorites = FavoritesStore(store)
+        val key = favKey("latin_bold", "苹果")
+
+        favorites.toggle(key)
+        assertFalse(favorites.contains(key))
+
+        favorites.addGroup("甲")
+        favorites.assign(key, "甲")
+        assertTrue(favorites.contains(key))
+        assertEquals("甲", favorites.groupOf(key))
+
+        val reopened = FavoritesStore(store)
+        assertTrue(reopened.contains(key))
+        assertEquals("甲", reopened.groupOf(key))
+        assertEquals(1, reopened.keys.size)
     }
 }

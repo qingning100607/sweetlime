@@ -22,6 +22,19 @@ class FavoritesStore(private val store: KeyValueStore) {
         _groups.addAll(loadGroups())
         _groupOf.putAll(loadGroupMap())
         _collapsed.addAll(loadCollapsed())
+        prune()
+    }
+
+    private fun prune() {
+        val names = _groups.toSet()
+        var changed = false
+        _groupOf.keys.toList().forEach { key ->
+            if (_groupOf.getValue(key) !in names || !_keys.contains(key)) {
+                _groupOf.remove(key)
+                changed = true
+            }
+        }
+        if (changed) persistGroupMap()
     }
 
     val groups: List<String> get() = _groups
@@ -63,11 +76,19 @@ class FavoritesStore(private val store: KeyValueStore) {
         persistGroupMap()
     }
 
-    fun contains(key: String): Boolean = _keys.contains(key)
+    fun contains(key: String): Boolean = _keys.contains(key) && _groupOf.containsKey(key)
+
+    fun assign(key: String, group: String) {
+        _keys.remove(key)
+        _keys.add(0, key)
+        _groupOf[key] = group
+        persist()
+        persistGroupMap()
+    }
 
     fun toggle(key: String) {
-        if (_keys.contains(key)) {
-            _keys.remove(key)
+        if (_keys.remove(key)) {
+            if (_groupOf.remove(key) != null) persistGroupMap()
         } else {
             _keys.add(0, key)
         }

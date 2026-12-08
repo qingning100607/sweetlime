@@ -1,5 +1,7 @@
 package com.qingning.sweetlime.data
 
+import com.qingning.sweetlime.core.i18n.AppLanguage
+
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,7 +27,7 @@ class SweetLimeSettings(private val store: KeyValueStore) {
     private var flowingStyleState by mutableStateOf(store.getInt(KEY_FLOWING_STYLE, HyperOsStyle.AUTO))
     private var floatingBarStyleState by mutableStateOf(store.getInt(KEY_FLOATING_BAR_STYLE, 0))
 
-    private var languageState by mutableStateOf(store.getString(KEY_LANGUAGE, "zh"))
+    private var languageState by mutableStateOf(store.getString(KEY_LANGUAGE, AppLanguage.AUTO_CODE))
 
     var monet: Boolean
         get() = monetState

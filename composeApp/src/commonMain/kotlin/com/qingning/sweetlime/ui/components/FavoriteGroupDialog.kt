@@ -38,8 +38,7 @@ fun FavoriteGroupDialog(
     var error by remember(targetKey) { mutableStateOf("") }
 
     fun assign(key: String, group: String) {
-        if (!favorites.contains(key)) favorites.toggle(key)
-        favorites.moveTo(key, group)
+        favorites.assign(key, group)
         showToast(trf("已收藏到 {}", group))
         onDismiss()
     }

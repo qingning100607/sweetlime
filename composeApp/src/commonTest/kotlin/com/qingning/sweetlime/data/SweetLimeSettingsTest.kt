@@ -1,5 +1,7 @@
 package com.qingning.sweetlime.data
 
+import com.qingning.sweetlime.core.i18n.AppLanguage
+
 import com.qingning.sweetlime.core.KeyValueStore
 import com.qingning.sweetlime.ui.effect.HyperOsStyle
 import kotlin.test.Test
@@ -28,7 +30,7 @@ class SweetLimeSettingsTest {
         assertFalse(settings.floatingBottomBar, "悬浮底栏首装应该是关的（用贴底标准底栏）")
         assertEquals(ThemeMode.SYSTEM, settings.themeMode, "首装应该是跟随系统")
 
-        assertEquals("zh", settings.language)
+        assertEquals(AppLanguage.AUTO_CODE, settings.language, "首装应该是跟随系统语言")
         assertFalse(settings.monet)
         assertEquals(HyperOsStyle.AUTO, settings.flowingStyle)
         assertEquals("", settings.dismissedUpdate)

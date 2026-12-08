@@ -69,6 +69,7 @@ import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.qingning.sweetlime.ui.components.ConfirmDialog
 import com.qingning.sweetlime.ui.components.GlassEntriesPopup
 import com.qingning.sweetlime.ui.components.TextInputDialog
 import top.yukonga.miuix.kmp.basic.DropdownEntry
@@ -92,7 +93,9 @@ fun FavoriteScreen(
     var showAddGroup by remember { mutableStateOf(false) }
     var groupName by remember { mutableStateOf("") }
     var groupError by remember { mutableStateOf("") }
-    val loadedRows = remember(favoriteKeys, AppLocale.current) {
+    var pendingRemove by remember { mutableStateOf<String?>(null) }
+    var pendingGroup by remember { mutableStateOf<String?>(null) }
+    val loadedRows = remember(AppLocale.current) {
         mutableStateMapOf<String, TransformItem>()
     }
     val byGroup = favoriteKeys.groupBy { favorites.groupOf(it) }
@@ -100,6 +103,7 @@ fun FavoriteScreen(
         favorites.groups.sortedWith(String.CASE_INSENSITIVE_ORDER)
             .forEach { group -> add(group to byGroup[group].orEmpty()) }
     }
+    val visibleCount = sections.sumOf { it.second.size }
 
     var handledRequest by remember { mutableStateOf(addGroupRequest) }
     LaunchedEffect(addGroupRequest) {
@@ -131,16 +135,16 @@ fun FavoriteScreen(
             ) {
                 Box(modifier = Modifier.weight(1f)) {
                     SmallTitle(
-                        text = if (favoriteKeys.isEmpty()) {
+                        text = if (visibleCount == 0) {
                             tr("收藏")
                         } else {
-                            trf("已收藏 {} 条", favoriteKeys.size)
+                            trf("已收藏 {} 条", visibleCount)
                         },
                     )
                 }
             }
         }
-        if (favoriteKeys.isEmpty() && favorites.groups.isEmpty()) {
+        if (sections.isEmpty()) {
             item(key = "favorite_empty") {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Card(
@@ -203,7 +207,7 @@ fun FavoriteScreen(
                                         } else {
                                             {
                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                favorites.removeGroup(group)
+                                                pendingGroup = group
                                             }
                                         },
                                     ),
@@ -242,10 +246,7 @@ fun FavoriteScreen(
                                             groups = favorites.groups,
                                             onCopy = onCopy,
                                             onOpen = onOpen,
-                                            onRemove = {
-                                                favorites.remove(it)
-                                                showToast(tr("已取消收藏"))
-                                            },
+                                            onRemove = { pendingRemove = it },
                                             onMove = { key, target -> favorites.moveTo(key, target) },
                                         )
                                     }
@@ -258,6 +259,31 @@ fun FavoriteScreen(
         }
 
     }
+
+    ConfirmDialog(
+        show = pendingRemove != null,
+        title = tr("取消收藏"),
+        message = tr("确定要取消收藏这个条目吗？"),
+        onConfirm = {
+            pendingRemove?.let { key ->
+                favorites.remove(key)
+                showToast(tr("已取消收藏"))
+            }
+            pendingRemove = null
+        },
+        onDismissRequest = { pendingRemove = null },
+    )
+
+    ConfirmDialog(
+        show = pendingGroup != null,
+        title = tr("删除分组"),
+        message = trf("删除分组「{}」后，组内的收藏也会一起删除。", pendingGroup.orEmpty()),
+        onConfirm = {
+            pendingGroup?.let { group -> favorites.removeGroup(group) }
+            pendingGroup = null
+        },
+        onDismissRequest = { pendingGroup = null },
+    )
 
     TextInputDialog(
         show = showAddGroup,

@@ -1,6 +1,6 @@
 {
-  "version": "2.9.93",
-  "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.93",
-  "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.93/SweetLime-release.apk",
-  "notes": "- 收藏页搜索按钮改为新建分组按钮\n- 新增收藏到分组弹窗，支持选择或新建分组\n- 收藏、取消收藏、复制等提示统一改为系统 Toast\n- 移除「未分组」分组及相关入口\n- 修复移动分组后收藏条目未实时刷新\n- 修复删除分组后收藏计数未实时刷新\n- 修复删除分组后组内收藏条目残留\n- 修复详情页收藏按钮状态不实时更新\n- 修复分组选项按压背景未使用圆角\n- 搜索页提示文案优化\n- 搜索页分类结果文案优化\n- 其它细节优化"
+  "version": "2.9.94",
+  "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.94",
+  "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.94/SweetLime-release.apk",
+  "notes": "- 收藏页搜索按钮改为新建分组按钮\n- 新增收藏到分组弹窗，支持选择或新建分组\n- 收藏、取消收藏、复制等提示统一改为系统 Toast\n- 移除「未分组」分组及相关入口\n- 收藏页删除条目、长按删除分组新增确认弹窗\n- 修复取消收藏后分类页与详情页爱心状态未同步\n- 修复收藏页顶部收藏计数与列表不一致\n- 修复单条删除收藏时整页重新载入\n- 修复移动分组后收藏条目未实时刷新\n- 修复删除分组后收藏计数未实时刷新\n- 修复删除分组后组内收藏条目残留\n- 修复详情页收藏按钮状态不实时更新\n- 修复分组选项按压背景未使用圆角\n- 首次安装语言默认跟随系统\n- 搜索页提示文案优化\n- 搜索页分类结果文案优化\n- 其它细节优化"
 }
