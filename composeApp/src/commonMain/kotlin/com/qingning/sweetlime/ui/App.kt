@@ -64,6 +64,7 @@ import com.qingning.sweetlime.ui.screen.UpdateNotesDialog
 import com.qingning.sweetlime.core.OpenSourceLicenses
 import com.qingning.sweetlime.core.PrivacyPolicy
 import com.qingning.sweetlime.core.copyToClipboard
+import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.core.createKeyValueStore
 import com.qingning.sweetlime.core.openUrl
 import com.qingning.sweetlime.core.shareText
@@ -123,6 +124,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.ConvertFile
 import top.yukonga.miuix.kmp.icon.extended.Favorites
 import top.yukonga.miuix.kmp.icon.extended.Search
@@ -204,12 +206,12 @@ fun SweetLimeApp() {
 
     fun copy(item: TransformItem) {
         copyToClipboard(item.output)
-        scope.launch { snackbarHostState.showSnackbar(trf("已复制「{}」", item.styleTitle)) }
+        showToast(trf("已复制「{}」", item.styleTitle))
     }
 
     fun copyRaw(text: String, label: String) {
         copyToClipboard(text)
-        scope.launch { snackbarHostState.showSnackbar(trf("已复制{}", label)) }
+        showToast(trf("已复制{}", label))
     }
 
     fun openStyle(styleId: String, text: String = input) {
@@ -335,7 +337,8 @@ fun SweetLimeApp() {
                             onCopy = { output -> copyRaw(output, "「${transform.title}」") },
                             onShare = { output -> shareText(output) },
                             onToggleFavorite = { text -> favorites.toggle(favoriteKey(text)) },
-
+                            favorites = favorites,
+                            favoriteKey = ::favoriteKey,
                             onInputChange = { input = it },
                         )
                     }
@@ -348,7 +351,7 @@ fun SweetLimeApp() {
                         onBack = { goBack() },
                         onCopyText = ::copyRaw,
 
-                        onMessage = { message -> scope.launch { snackbarHostState.showSnackbar(message) } },
+                        onMessage = { message -> showToast(message) },
                         onOpenSymbolCategory = { push(Route.Symbols(it)) },
                     )
                     }
@@ -490,6 +493,7 @@ private fun RootScaffold(
     val scrollBehavior = MiuixScrollBehavior()
 
     val tabPagerState = rememberPagerState(pageCount = { 4 })
+    var favoriteAddGroupRequest by remember { mutableStateOf(0) }
 
     val pagerScope = rememberCoroutineScope()
     val tabState = rememberTabPagerState(pagerState = tabPagerState, coroutineScope = pagerScope)
@@ -585,6 +589,7 @@ CompositionLocalProvider(
                 2 -> FavoriteScreen(
                     favorites = favorites,
                     outerPadding = contentPadding,
+                    addGroupRequest = favoriteAddGroupRequest,
                     onCopy = onCopy,
                     onOpen = onOpenItem,
                 )
@@ -660,8 +665,18 @@ CompositionLocalProvider(
                 color = Color.Transparent,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    if (tabState.selectedPage != 3) {
-                        IconButton(onClick = onOpenSearch) {
+                    when (tabState.selectedPage) {
+                        2 -> IconButton(onClick = { favoriteAddGroupRequest++ }) {
+                            Icon(
+                                imageVector = MiuixIcons.Add,
+                                contentDescription = tr("添加分组"),
+                                tint = MiuixTheme.colorScheme.onSurface,
+                            )
+                        }
+
+                        3 -> Unit
+
+                        else -> IconButton(onClick = onOpenSearch) {
                             Icon(
                                 imageVector = MiuixIcons.Search,
                                 contentDescription = tr("搜索"),

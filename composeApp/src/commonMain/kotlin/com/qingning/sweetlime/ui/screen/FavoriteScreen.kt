@@ -45,6 +45,7 @@ import com.qingning.sweetlime.core.i18n.AppLocale
 import com.qingning.sweetlime.core.i18n.tr
 import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.core.listPreview
+import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.effect.rememberHyperHapticFeedback
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -60,7 +61,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
 import top.yukonga.miuix.kmp.icon.extended.ExpandMore
 import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
@@ -83,6 +83,7 @@ private const val FAVORITE_COMPUTE_YIELD_MS = 2L
 fun FavoriteScreen(
     favorites: FavoritesStore,
     outerPadding: PaddingValues,
+    addGroupRequest: Int = 0,
     onCopy: (TransformItem) -> Unit,
     onOpen: (TransformItem) -> Unit,
 ) {
@@ -92,14 +93,22 @@ fun FavoriteScreen(
     var groupName by remember { mutableStateOf("") }
     var groupError by remember { mutableStateOf("") }
     val loadedRows = remember(favoriteKeys, AppLocale.current) {
-        mutableStateMapOf<String, List<TransformItem>>()
+        mutableStateMapOf<String, TransformItem>()
     }
     val byGroup = favoriteKeys.groupBy { favorites.groupOf(it) }
     val sections: List<Pair<String, List<String>>> = buildList {
-        val ungrouped = byGroup[""].orEmpty()
-        if (ungrouped.isNotEmpty()) add("" to ungrouped)
         favorites.groups.sortedWith(String.CASE_INSENSITIVE_ORDER)
             .forEach { group -> add(group to byGroup[group].orEmpty()) }
+    }
+
+    var handledRequest by remember { mutableStateOf(addGroupRequest) }
+    LaunchedEffect(addGroupRequest) {
+        if (addGroupRequest != handledRequest) {
+            handledRequest = addGroupRequest
+            groupName = ""
+            groupError = ""
+            showAddGroup = true
+        }
     }
 
     val listState = rememberLazyListState()
@@ -127,20 +136,6 @@ fun FavoriteScreen(
                         } else {
                             trf("已收藏 {} 条", favoriteKeys.size)
                         },
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        groupName = ""
-                        groupError = ""
-                        showAddGroup = true
-                    },
-                    modifier = Modifier.padding(end = 26.dp),
-                ) {
-                    Icon(
-                        imageVector = MiuixIcons.Add,
-                        contentDescription = tr("添加分组"),
-                        tint = MiuixTheme.colorScheme.onBackground,
                     )
                 }
             }
@@ -247,7 +242,10 @@ fun FavoriteScreen(
                                             groups = favorites.groups,
                                             onCopy = onCopy,
                                             onOpen = onOpen,
-                                            onRemove = { favorites.remove(it) },
+                                            onRemove = {
+                                                favorites.remove(it)
+                                                showToast(tr("已取消收藏"))
+                                            },
                                             onMove = { key, target -> favorites.moveTo(key, target) },
                                         )
                                     }
@@ -291,27 +289,36 @@ fun FavoriteScreen(
 private fun FavoriteGroupRows(
     keys: List<String>,
     group: String,
-    cache: MutableMap<String, List<TransformItem>>,
+    cache: MutableMap<String, TransformItem>,
     groups: List<String>,
     onCopy: (TransformItem) -> Unit,
     onOpen: (TransformItem) -> Unit,
     onRemove: (String) -> Unit,
     onMove: (String, String) -> Unit,
 ) {
-    val cached = cache[group]
-    val animateIn = cached == null
-    var rows by remember(keys, AppLocale.current) { mutableStateOf(cached) }
+    fun hit(): List<TransformItem>? {
+        if (cache.isEmpty()) return null
+        val out = ArrayList<TransformItem>(keys.size)
+        for (key in keys) out.add(cache[key] ?: return null)
+        return out
+    }
+
+    val initial = remember(keys, AppLocale.current) { hit() }
+    val animateIn = initial == null
+    var rows by remember(keys, AppLocale.current) { mutableStateOf(initial) }
     LaunchedEffect(keys, AppLocale.current) {
-        if (cache[group] != null) {
-            rows = cache[group]
+        val cached = hit()
+        if (cached != null) {
+            rows = cached
             return@LaunchedEffect
         }
         withFrameNanos { }
-        val computed = withContext(Dispatchers.Default) { buildFavoriteItemsAsync(keys) }
-        delay(FAVORITE_LOAD_MIN_MS)
+        val missing = keys.filter { cache[it] == null }
+        val computed = withContext(Dispatchers.Default) { buildFavoriteItemsAsync(missing) }
+        if (cache.isEmpty()) delay(FAVORITE_LOAD_MIN_MS)
         withFrameNanos { }
-        cache[group] = computed
-        rows = computed
+        computed.forEach { cache[it.key] = it }
+        rows = keys.mapNotNull { cache[it] }
     }
     val prepared = rows
     if (prepared == null) {
@@ -400,10 +407,7 @@ private fun FavoriteRow(
                 }
             },
         )
-        val moveOptions = buildList {
-            add("")
-            addAll(groups)
-        }
+        val moveOptions = groups
         GlassEntriesPopup(
             show = showMove,
             entries = listOf(

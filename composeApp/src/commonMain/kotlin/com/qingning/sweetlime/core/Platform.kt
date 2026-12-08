@@ -7,6 +7,8 @@ import androidx.compose.ui.graphics.painter.Painter
 
 expect fun copyToClipboard(text: String)
 
+expect fun showToast(text: String)
+
 expect fun readClipboard(): String?
 
 expect fun shareText(text: String)

@@ -70,6 +70,9 @@ import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.icon.extended.Paste
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.core.codePointLength
+import com.qingning.sweetlime.core.showToast
+import com.qingning.sweetlime.data.FavoritesStore
+import com.qingning.sweetlime.ui.components.FavoriteGroupDialog
 
 @Composable
 fun DetailScreen(
@@ -80,6 +83,8 @@ fun DetailScreen(
     onCopy: (String) -> Unit,
     onShare: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
+    favorites: FavoritesStore,
+    favoriteKey: (String) -> String,
     onInputChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -112,7 +117,8 @@ fun DetailScreen(
     }
     val effectChunks = remember(effectText) { splitForDisplay(effectText) }
 
-    val favorite = remember(text, transform.id) { isFavorite(text) }
+    val favorite = isFavorite(text)
+    var pickFavoriteGroup by remember { mutableStateOf(false) }
 
     val showSpinner = !contentReady || !minElapsed
     val hazeState = remember { HazeState() }
@@ -312,10 +318,23 @@ SmallTitle(text = tr("原文"))
                 )
                 TextButton(
                     text = if (favorite) tr("取消收藏") else tr("收藏"),
-                    onClick = { onToggleFavorite(text) },
+                    onClick = {
+                        if (favorite) {
+                            onToggleFavorite(text)
+                            showToast(tr("已取消收藏"))
+                        } else {
+                            pickFavoriteGroup = true
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            FavoriteGroupDialog(
+                targetKey = if (pickFavoriteGroup) favoriteKey(text) else null,
+                favorites = favorites,
+                onDismiss = { pickFavoriteGroup = false },
+            )
 
             Spacer(modifier = Modifier.height(32.dp))
 

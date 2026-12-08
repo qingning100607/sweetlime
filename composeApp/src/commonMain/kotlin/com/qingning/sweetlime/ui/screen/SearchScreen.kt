@@ -70,11 +70,7 @@ fun SearchScreen(
 
             if (q.isEmpty()) {
                 item(key = "search_hint") {
-                    HintCard(
-                        tr("输入的这行字既是搜索词，也是要转换的原文。\n") +
-                            tr("可以搜：样式名（花体 / 圆圈 / 箭头）、英文名（circled）、") +
-                            tr("分类名（特效符号 / 空白字符）、符号本身，或单个汉字查拼音拆分。"),
-                    )
+                    HintCard(tr("zako♡~  要搜点什么呢♥"))
                 }
                 return@LazyColumn
             }

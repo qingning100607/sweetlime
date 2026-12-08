@@ -19,6 +19,7 @@ import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.core.i18n.tr
+import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.ui.effect.flowingPageBackground
 import androidx.compose.ui.graphics.Brush
@@ -63,6 +64,7 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import com.qingning.sweetlime.ui.components.FavoriteGroupDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.icon.extended.Copy
@@ -87,6 +89,7 @@ fun GroupScreen(
     val hazeState = remember { HazeState() }
     val hazeTint = MiuixTheme.colorScheme.surface
     var topBarHeight by remember { mutableStateOf(0.dp) }
+    var favoriteTarget by remember { mutableStateOf<TransformItem?>(null) }
     val density = LocalDensity.current
     Box(
         modifier = modifier
@@ -217,7 +220,14 @@ fun GroupScreen(
                                         tint = MiuixTheme.colorScheme.onBackground,
                                     )
                                 }
-                                IconButton(onClick = { onToggleFavorite(item) }) {
+                                IconButton(onClick = {
+                                    if (favorites.contains(item.key)) {
+                                        onToggleFavorite(item)
+                                        showToast(tr("已取消收藏"))
+                                    } else {
+                                        favoriteTarget = item
+                                    }
+                                }) {
                                     Icon(
                                         imageVector = if (favorites.contains(item.key)) {
                                             MiuixIcons.FavoritesFill
@@ -286,6 +296,11 @@ fun GroupScreen(
                 },
             )
         }
+        FavoriteGroupDialog(
+            targetKey = favoriteTarget?.key,
+            favorites = favorites,
+            onDismiss = { favoriteTarget = null },
+        )
     }
 }
 

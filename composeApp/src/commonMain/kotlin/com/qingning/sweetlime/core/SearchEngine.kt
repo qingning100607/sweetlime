@@ -127,7 +127,7 @@ object SearchEngine {
                     SearchHit.SymbolCategory(
                         index = index,
                         title = category.title,
-                        summary = trf("分类 · {} 个符号，点进去慢慢挑", category.symbols.size),
+                        summary = trf("分类 · {} 个符号，点进去慢慢挑呢zako♡~", category.symbols.size),
                     ),
                 )
                 continue

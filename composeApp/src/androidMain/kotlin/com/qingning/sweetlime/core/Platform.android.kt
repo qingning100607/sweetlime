@@ -59,6 +59,13 @@ actual fun rememberLimeLogo(): Painter = painterResource(R.drawable.lime)
 @Composable
 actual fun rememberLanguageIcon(): Painter = painterResource(R.drawable.ic_language)
 
+actual fun showToast(text: String) {
+    val context = AppContext.get()
+    android.os.Handler(android.os.Looper.getMainLooper()).post {
+        android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
 actual fun copyToClipboard(text: String) {
     val manager = AppContext.get().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     manager.setPrimaryClip(ClipData.newPlainText("SweetLime", text))

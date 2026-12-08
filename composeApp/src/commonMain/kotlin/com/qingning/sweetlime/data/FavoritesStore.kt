@@ -38,6 +38,7 @@ class FavoritesStore(private val store: KeyValueStore) {
         if (!_groups.remove(name)) return
         val affected = _groupOf.entries.filter { it.value == name }.map { it.key }
         affected.forEach { _groupOf.remove(it) }
+        if (affected.any { _keys.remove(it) }) persist()
         if (_collapsed.remove(name)) persistCollapsed()
         persistGroups()
         persistGroupMap()
