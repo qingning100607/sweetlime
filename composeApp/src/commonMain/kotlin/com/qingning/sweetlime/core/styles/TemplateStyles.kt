@@ -62,6 +62,8 @@ internal val symbolStyles: List<TextTransform>
     TemplateStyle("tx_30", "冒烟文1", StyleGroup.SYMBOL, "", "ྂ", "ྂ"),
     TemplateStyle("tx_31", "冒烟文2", StyleGroup.SYMBOL, "", "้้้้้้", "้้้้้้"),
     TemplateStyle("tx_32", "冒烟文3", StyleGroup.SYMBOL, "", "ۣۣۣۣۣۣۣ", "ۣۣۣۣۣۣۣ"),
+    TemplateStyle("tx_33", "微笑体", StyleGroup.SYMBOL, "", "\u0306\u030E", "\u0306\u030E"),
+    TemplateStyle("tx_34", "云朵体", StyleGroup.SYMBOL, "", "\u0361\u035C", "\u0361\u035C"),
 )
 
 internal val huayangStyles: List<TextTransform>

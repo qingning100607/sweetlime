@@ -21,7 +21,7 @@ private fun negativeSquaredTransform(ch: Char): String? = when {
 private val SCRIPT_EXCEPTIONS = mapOf(
     'B' to "\u212C", 'E' to "\u2130", 'F' to "\u2131", 'H' to "\u210B",
     'I' to "\u2110", 'L' to "\u2112", 'M' to "\u2133", 'R' to "\u211B",
-    'e' to "\u212F", 'g' to "\u210A", 'o' to "\u2134",
+    'e' to "\u212F", 'g' to codePointToString(0x1D4A2), 'o' to "\u2134",
 )
 
 private val FRAKTUR_EXCEPTIONS = mapOf(

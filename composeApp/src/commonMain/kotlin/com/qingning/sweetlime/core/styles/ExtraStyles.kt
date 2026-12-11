@@ -70,4 +70,4 @@ internal val blankStyles: List<TextTransform>
 internal val extendedStyles: List<TextTransform>
     get() =
     superSubStyles + colorStyles +
-        symbolStyles + huayangStyles + wingStyles + vineStyles + birdStyles + blankStyles
+        symbolStyles + huayangStyles + wingStyles + vineStyles + birdStyles + blankStyles + rareStyles

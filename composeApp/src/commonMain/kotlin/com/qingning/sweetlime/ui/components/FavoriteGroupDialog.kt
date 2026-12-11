@@ -25,7 +25,6 @@ import com.qingning.sweetlime.data.FavoritesStore
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun FavoriteGroupDialog(
@@ -36,6 +35,7 @@ fun FavoriteGroupDialog(
     var creating by remember(targetKey) { mutableStateOf(false) }
     var name by remember(targetKey) { mutableStateOf("") }
     var error by remember(targetKey) { mutableStateOf("") }
+    var lastKey by remember { mutableStateOf<String?>(null) }
 
     fun assign(key: String, group: String) {
         favorites.assign(key, group)
@@ -75,12 +75,13 @@ fun FavoriteGroupDialog(
         return
     }
 
-    val key = targetKey ?: return
-
-    WindowDialog(
+    val key = targetKey ?: lastKey
+    if (key != null) lastKey = key
+    GlassDialog(
         title = tr("收藏到分组"),
-        show = true,
+        show = targetKey != null,
         onDismissRequest = onDismiss,
+        blurred = false,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (favorites.groups.isNotEmpty()) {
@@ -92,7 +93,7 @@ fun FavoriteGroupDialog(
                     favorites.groups.forEach { group ->
                         BasicComponent(
                             title = group,
-                            onClick = { assign(key, group) },
+                            onClick = { key?.let { assign(it, group) } },
                             modifier = Modifier.clip(RoundedCornerShape(16.dp)),
                         )
                     }

@@ -252,6 +252,15 @@ fun SweetLimeApp() {
             } else {
                 NavSwipeDirection.LeftToRight
             }
+            val appBackdrop = rememberLayerBackdrop()
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .layerBackdrop(appBackdrop),
+            ) {
+            CompositionLocalProvider(
+                LocalGlassBackdrop provides if (settings.flowingBackground) null else appBackdrop,
+            ) {
             FlowingSurface(enabled = settings.flowingBackground) {
             NavDisplay(
                 backStack = backStack,
@@ -443,6 +452,7 @@ fun SweetLimeApp() {
                         openUpdateDownload()
                     },
                 )
+            }            }
             }
             }
             }

@@ -14,7 +14,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun ConfirmDialog(
@@ -24,11 +23,11 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismissRequest: () -> Unit,
 ) {
-    WindowDialog(
+    GlassDialog(
         show = show,
         title = title,
         onDismissRequest = onDismissRequest,
-        content = {
+    ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = message,
@@ -51,6 +50,5 @@ fun ConfirmDialog(
                     )
                 }
             }
-        },
-    )
+    }
 }

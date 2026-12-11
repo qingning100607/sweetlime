@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -25,8 +24,8 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun TextInputDialog(
@@ -40,7 +39,6 @@ fun TextInputDialog(
     onDismissRequest: () -> Unit,
     errorText: String = "",
 ) {
-    if (!show) return
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val scrollState = rememberScrollState()
@@ -50,21 +48,26 @@ fun TextInputDialog(
         keyboardController?.hide()
     }
 
-    LaunchedEffect(Unit) {
-        delay(100)
-        runCatching { focusRequester.requestFocus() }
+    LaunchedEffect(show) {
+        if (!show) return@LaunchedEffect
+        repeat(12) {
+            delay(60)
+            val focused = runCatching { focusRequester.requestFocus() }.isSuccess
+            if (focused) {
+                keyboardController?.show()
+                return@LaunchedEffect
+            }
+        }
         keyboardController?.show()
     }
 
-    WindowDialog(
+    GlassDialog(
+        show = show,
         title = title,
-        show = true,
         onDismissRequest = { dismiss() },
     ) {
         Column(
-            modifier = Modifier
-                .imePadding()
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
