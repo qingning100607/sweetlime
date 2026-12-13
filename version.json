@@ -2,5 +2,5 @@
   "version": "2.9.95rc1",
   "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.95rc1",
   "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.95rc1/SweetLime-release.apk",
-  "notes": "- 修复新建分组输入框输入后光标跳到最前的问题\n- 新增预测性返回动画开关，可关闭返回动画\n- 补充英文与繁体文案\n- 其它细节优化"
+  "note": "应用内「检查更新」的备用源。GitHub API 对匿名请求有频率限制（共享出口 IP 时很容易撞到），这个文件走 raw CDN，没有限制。发版时由 gh_release.py 自动更新。 url = 发布页；apk = 安装包直链（应用内直接下载用）。"
 }
