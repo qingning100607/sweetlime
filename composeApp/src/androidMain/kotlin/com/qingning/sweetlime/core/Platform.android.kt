@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import com.qingning.sweetlime.AppContext
+import com.qingning.sweetlime.SweetLimeApplication
 import com.qingning.sweetlime.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -194,6 +195,11 @@ private class AndroidKeyValueStore(
 actual fun createKeyValueStore(): KeyValueStore {
     val prefs = AppContext.get().getSharedPreferences("sweetlime", Context.MODE_PRIVATE)
     return AndroidKeyValueStore(prefs)
+}
+
+actual fun applyPredictiveBack(enabled: Boolean) {
+    SweetLimeApplication.setEnableOnBackInvokedCallback(AppContext.app().applicationInfo, enabled)
+    AppContext.activity?.recreate()
 }
 
 @Composable

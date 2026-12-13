@@ -26,6 +26,7 @@ class SweetLimeSettings(private val store: KeyValueStore) {
 
     private var flowingStyleState by mutableStateOf(store.getInt(KEY_FLOWING_STYLE, HyperOsStyle.AUTO))
     private var floatingBarStyleState by mutableStateOf(store.getInt(KEY_FLOATING_BAR_STYLE, 0))
+    private var predictiveBackState by mutableStateOf(store.getBoolean(KEY_PREDICTIVE_BACK, true))
 
     private var languageState by mutableStateOf(store.getString(KEY_LANGUAGE, AppLanguage.AUTO_CODE))
 
@@ -64,6 +65,13 @@ class SweetLimeSettings(private val store: KeyValueStore) {
             store.putBoolean(KEY_FLOWING_BG, value)
         }
 
+    var predictiveBack: Boolean
+        get() = predictiveBackState
+        set(value) {
+            predictiveBackState = value
+            store.putBoolean(KEY_PREDICTIVE_BACK, value)
+        }
+
     var flowingStyle: Int
         get() = flowingStyleState
         set(value) {
@@ -94,5 +102,6 @@ class SweetLimeSettings(private val store: KeyValueStore) {
         const val KEY_FLOWING_STYLE = "flowing_background_style"
         const val KEY_LANGUAGE = "language"
         const val KEY_FLOATING_BAR_STYLE = "floating_bar_style"
+        const val KEY_PREDICTIVE_BACK = "predictive_back"
     }
 }

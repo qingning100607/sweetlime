@@ -1,6 +1,6 @@
 {
-  "version": "2.9.95",
-  "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.95",
-  "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.95/SweetLime-release.apk",
-  "notes": "- 新增微笑体、云朵体、楔形文字三种字符样式\n- 修复手写体小写字母 g 映射错误\n- ui调整\n- 修复弹窗展开时四角圆角与键盘间距异常\n- 其它细节优化"
+  "version": "2.9.95rc1",
+  "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.95rc1",
+  "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.95rc1/SweetLime-release.apk",
+  "notes": "- 修复新建分组输入框输入后光标跳到最前的问题\n- 新增预测性返回动画开关，可关闭返回动画\n- 补充英文与繁体文案\n- 其它细节优化"
 }

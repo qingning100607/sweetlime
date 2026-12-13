@@ -6,6 +6,7 @@ miuix = "0.9.4"
 androidx-activity = "1.13.0"
 navigationevent = "1.1.2"
 haze = "1.7.3"
+hiddenapibypass = "6.1"
 
 android-compileSdk = "37"
 android-minSdk = "33"
@@ -23,6 +24,7 @@ miuix-nav = { module = "top.yukonga.miuix.kmp:miuix-nav", version.ref = "miuix" 
 miuix-squircle = { module = "top.yukonga.miuix.kmp:miuix-squircle", version.ref = "miuix" }
 
 haze = { module = "dev.chrisbanes.haze:haze", version.ref = "haze" }
+hiddenapibypass = { module = "org.lsposed.hiddenapibypass:hiddenapibypass", version.ref = "hiddenapibypass" }
 compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }

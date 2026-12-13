@@ -34,6 +34,8 @@ interface KeyValueStore {
 
 expect fun createKeyValueStore(): KeyValueStore
 
+expect fun applyPredictiveBack(enabled: Boolean)
+
 class PickedFile(
     val name: String,
     val bytes: ByteArray,

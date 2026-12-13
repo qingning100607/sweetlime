@@ -16,8 +16,8 @@ val signingProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-val appVersionName = "2.9.95"
-val appVersionCode = 2995
+val appVersionName = "2.9.95rc1"
+val appVersionCode = 2996
 
 run {
     val appInfo = file("src/commonMain/kotlin/com/qingning/sweetlime/core/AppInfo.kt")
@@ -55,6 +55,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.navigationevent.compose)
+            implementation(libs.hiddenapibypass)
         }
 
         commonTest.dependencies {

@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.APP_VERSION
+import com.qingning.sweetlime.core.applyPredictiveBack
 import com.qingning.sweetlime.core.rememberLanguageIcon
 import com.qingning.sweetlime.core.UpdateChecker
 import com.qingning.sweetlime.data.SweetLimeSettings
@@ -223,8 +224,17 @@ fun SettingsScreen(
                         onSelectedIndexChange = { index -> settings.flowingStyle = index },
                         )
                 }
+                SwitchPreference(
+                    title = tr("预测性返回动画"),
+                    checked = settings.predictiveBack,
+                    onCheckedChange = {
+                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                        settings.predictiveBack = it
+                        applyPredictiveBack(it)
+                    },
+                    startAction = { RowStartIcon(MiuixIcons.Back) },
+                )
             }
-
             SmallTitle(text = tr("语言"))
             Card(
                 modifier = Modifier
