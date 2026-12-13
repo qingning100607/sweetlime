@@ -16,7 +16,7 @@ val signingProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-val appVersionName = "2.9.95rc1"
+val appVersionName = "2.9.96"
 val appVersionCode = 2996
 
 run {
