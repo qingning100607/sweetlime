@@ -34,9 +34,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Paste
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.core.codePointLength
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +44,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.rotate
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import com.qingning.sweetlime.core.listPreview
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -55,6 +51,10 @@ import top.yukonga.miuix.kmp.utils.PressFeedbackType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.sp
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 private class GroupEntry(
     val group: StyleGroup,
@@ -158,7 +158,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = { readClipboard()?.let(onInputChange) }) {
                     Icon(
-                        imageVector = MiuixIcons.Paste,
+                        imageVector = MiuixIcons.Symbol.Paste.toImageVector(),
                         contentDescription = tr("粘贴"),
                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     )
@@ -166,7 +166,7 @@ fun HomeScreen(
                 if (input.isNotEmpty()) {
                     IconButton(onClick = { onInputChange("") }) {
                         Icon(
-                            imageVector = MiuixIcons.Clear,
+                            imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
                             contentDescription = tr("清空"),
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
@@ -209,7 +209,7 @@ fun HomeScreen(
                         ) {
                             IconButton(onClick = { recentExpanded = !recentExpanded }) {
                                 Icon(
-                                    imageVector = MiuixIcons.ChevronForward,
+                                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                     contentDescription = null,
                                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                     modifier = Modifier.rotate(90f + 180f * recentExpandProgress),
@@ -249,7 +249,7 @@ fun HomeScreen(
                                 onClick = { onOpenGroup(entry.group) },
                                 endActions = {
                                     Icon(
-                                        imageVector = MiuixIcons.Basic.ArrowRight,
+                                        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                         contentDescription = null,
                                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                     )

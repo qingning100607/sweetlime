@@ -61,11 +61,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
@@ -74,6 +69,11 @@ import com.qingning.sweetlime.ui.components.GlassEntriesPopup
 import com.qingning.sweetlime.ui.components.TextInputDialog
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 private const val GROUP_EXPAND_MS = 280
 private const val FAVORITE_LOAD_MIN_MS = 300L
@@ -217,7 +217,7 @@ fun FavoriteScreen(
                                     summary = trf("已收藏 {} 条", list.size),
                                     endActions = {
                                         Icon(
-                                            imageVector = MiuixIcons.Basic.ArrowRight,
+                                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                             contentDescription = if (collapsed) tr("展开") else tr("收起"),
                                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                             modifier = Modifier
@@ -412,21 +412,21 @@ private fun FavoriteRow(
             endActions = {
                 IconButton(onClick = onCopy) {
                     Icon(
-                        imageVector = MiuixIcons.Copy,
+                        imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                         contentDescription = tr("复制"),
                         tint = MiuixTheme.colorScheme.onBackground,
                     )
                 }
                 IconButton(onClick = { showMove = true }) {
                     Icon(
-                        imageVector = MiuixIcons.Basic.ArrowUpDown,
+                        imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
                         contentDescription = tr("移到分组"),
                         tint = MiuixTheme.colorScheme.onBackground,
                     )
                 }
                 IconButton(onClick = onRemove) {
                     Icon(
-                        imageVector = MiuixIcons.Delete,
+                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                         contentDescription = tr("移除"),
                         tint = MiuixTheme.colorScheme.onBackground,
                     )

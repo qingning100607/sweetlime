@@ -120,15 +120,6 @@ object OpenSourceLicenses {
                 licenses = "Apache License 2.0",
             ),
             LibraryLicense(
-                name = "Haze",
-                artifactVersion = "1.7.3",
-                developers = "Chris Banes",
-                description = "Live frosted blur on the top bar, the bottom bar and the floating capsule. " +
-                    "Public API only, no source files copied.",
-                licenses = "Apache License 2.0",
-                url = "https://github.com/chrisbanes/haze",
-            ),
-            LibraryLicense(
                 name = "AndroidX Activity Compose",
                 artifactVersion = "1.13.0",
                 developers = "The Android Open Source Project",

@@ -11,12 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.core.i18n.tr
 import com.qingning.sweetlime.core.showToast
@@ -66,12 +60,23 @@ import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import com.qingning.sweetlime.ui.components.FavoriteGroupDialog
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.FavoritesFill
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.core.listPreview
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.FavoritesFill
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.noiseDither
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 
 @Composable
 fun GroupScreen(
@@ -86,8 +91,9 @@ fun GroupScreen(
 ) {
 
     val styles = remember(group) { TransformRegistry.all.filter { it.group == group } }
-    val hazeState = remember { HazeState() }
-    val hazeTint = MiuixTheme.colorScheme.surface
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
     var topBarHeight by remember { mutableStateOf(0.dp) }
     var favoriteTarget by remember { mutableStateOf<TransformItem?>(null) }
     val density = LocalDensity.current
@@ -100,7 +106,7 @@ fun GroupScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState)
+                .layerBackdrop(pageBackdrop)
                 .pageBackdropLayer(),
         ) {
 
@@ -178,16 +184,16 @@ fun GroupScreen(
             animationSpec = tween(CONTENT_FADE_MS, easing = FastOutSlowInEasing),
             label = "groupContentAlpha",
         )
-        val listState = rememberLazyListState()
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
+                                .graphicsLayer {
                     alpha = contentAlpha
                     translationY = CONTENT_SLIDE_PX * (1f - contentAlpha)
                 }
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
 ,
 
             contentPadding = PaddingValues(top = topBarHeight, bottom = 48.dp),
@@ -215,7 +221,7 @@ fun GroupScreen(
                             endActions = {
                                 IconButton(onClick = { onCopy(item) }) {
                                     Icon(
-                                        imageVector = MiuixIcons.Copy,
+                                        imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                                         contentDescription = tr("复制"),
                                         tint = MiuixTheme.colorScheme.onBackground,
                                     )
@@ -230,9 +236,9 @@ fun GroupScreen(
                                 }) {
                                     Icon(
                                         imageVector = if (favorites.contains(item.key)) {
-                                            MiuixIcons.FavoritesFill
+                                            MiuixIcons.Symbol.FavoritesFill.toImageVector()
                                         } else {
-                                            MiuixIcons.Favorites
+                                            MiuixIcons.Symbol.Favorites.toImageVector()
                                         },
                                         contentDescription = if (favorites.contains(item.key)) tr("取消收藏") else tr("收藏"),
                                         tint = MiuixTheme.colorScheme.onBackground,
@@ -251,51 +257,25 @@ fun GroupScreen(
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .bleedHorizontal()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            blurRadius = 20.dp,
-                            noiseFactor = 0.15f,
-                            tint = HazeTint(hazeTint.copy(alpha = 0.30f)),
-                        ),
-                    ) {
-                        progressive = HazeProgressive.verticalGradient(
-                            startIntensity = 1f,
-                            endIntensity = 0f,
-                        )
+            ) {
+                GlassTopAppBar(
+                    title = group.label,
+                    backdrop = pageBackdrop,
+                    progressiveBlur = true,
+                    expandable = true,
+                    scrollBehavior = scrollBehavior,
+                    isContentScrolled = listState.canScrollBackward,
+                    navigationIcon = {
+                        GlassIconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                                contentDescription = tr("返回"),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
                     },
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MiuixTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            0.6f to Color.Transparent,
-                        ),
-                    ),
-            )
-            SmallTopAppBar(
-
-                color = Color.Transparent,
-                title = group.label,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = tr("返回"),
-                            tint = MiuixTheme.colorScheme.onBackground,
-                        )
-                    }
-                },
-            )
-        }
+                )
+            }
         FavoriteGroupDialog(
             targetKey = favoriteTarget?.key,
             favorites = favorites,

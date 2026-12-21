@@ -26,10 +26,11 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.ui.components.TiltPressTextField
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Composable
 fun SearchScreen(
@@ -153,7 +154,7 @@ private fun SearchRow(
             onClick = onOpenStyle,
             endActions = {
                 Icon(
-                    imageVector = MiuixIcons.Basic.ArrowRight,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
@@ -166,7 +167,7 @@ private fun SearchRow(
             onClick = { onOpenGroup(hit.groupId) },
             endActions = {
                 Icon(
-                    imageVector = MiuixIcons.Basic.ArrowRight,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
@@ -179,7 +180,7 @@ private fun SearchRow(
             onClick = { onCopyText(hit.symbol, tr("符号")) },
             endActions = {
                 Icon(
-                    imageVector = MiuixIcons.Copy,
+                    imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                     contentDescription = tr("复制符号"),
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
@@ -192,7 +193,7 @@ private fun SearchRow(
             onClick = { onOpenSymbols(hit.index) },
             endActions = {
                 Icon(
-                    imageVector = MiuixIcons.Basic.ArrowRight,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
@@ -205,7 +206,7 @@ private fun SearchRow(
             onClick = { onOpenTool(hit.id) },
             endActions = {
                 Icon(
-                    imageVector = MiuixIcons.Basic.ArrowRight,
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )
@@ -218,7 +219,7 @@ private fun SearchRow(
             onClick = { onCopyText(hit.payload, tr("拼音 / 拆分")) },
             endActions = {
                 Icon(
-                    imageVector = MiuixIcons.Copy,
+                    imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                     contentDescription = tr("复制拼音"),
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )

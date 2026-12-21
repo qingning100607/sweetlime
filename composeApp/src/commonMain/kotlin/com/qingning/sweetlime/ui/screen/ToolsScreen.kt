@@ -20,8 +20,9 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Composable
 fun ToolsScreen(
@@ -63,7 +64,7 @@ fun ToolsScreen(
                                 onClick = { onOpenTool(tool.id) },
                                 endActions = {
                                     Icon(
-                                        imageVector = MiuixIcons.Basic.ArrowRight,
+                                        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                         contentDescription = null,
                                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                     )

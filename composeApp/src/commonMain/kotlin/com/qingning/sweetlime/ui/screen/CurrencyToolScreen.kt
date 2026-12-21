@@ -38,7 +38,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
 import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
@@ -46,6 +45,8 @@ import kotlin.math.round
 import com.qingning.sweetlime.ui.components.GlassEntriesPopup
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.icon.symbol.Sort1
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Composable
 internal fun CurrencyToolScreen(onCopyText: (String, String) -> Unit) {
@@ -196,7 +197,7 @@ private fun CurrencyPickRow(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(
-                    imageVector = MiuixIcons.Basic.ArrowUpDown,
+                    imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
                     contentDescription = null,
                     tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                 )

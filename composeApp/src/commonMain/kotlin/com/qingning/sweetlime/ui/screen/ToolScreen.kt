@@ -31,12 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.TOOL_ENTRIES
 import com.qingning.sweetlime.core.mapping.KAOMOJI_RANGE
@@ -57,11 +51,22 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.basic.Check
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.core.codePointLength
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import androidx.compose.ui.graphics.RectangleShape
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.noiseDither
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 
 internal fun toolTitle(id: String): String =
     TOOL_ENTRIES.firstOrNull { it.id == id }?.title ?: tr("工具")
@@ -78,8 +83,8 @@ fun ToolScreen(
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val hazeState = remember { HazeState() }
-    val hazeTint = MiuixTheme.colorScheme.surface
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val scrollBehavior = MiuixScrollBehavior()
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -90,7 +95,7 @@ fun ToolScreen(
             modifier = Modifier
                 .fillMaxSize()
 
-                .hazeSource(state = hazeState)
+                .layerBackdrop(pageBackdrop)
                 .pageBackdropLayer(),
         ) {
 
@@ -147,43 +152,16 @@ fun ToolScreen(
                 .fillMaxWidth()
                 .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .bleedHorizontal()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            blurRadius = 20.dp,
-                            noiseFactor = 0.15f,
-                            tint = HazeTint(hazeTint.copy(alpha = 0.30f)),
-                        ),
-                    ) {
-                        progressive = HazeProgressive.verticalGradient(
-                            startIntensity = 1f,
-                            endIntensity = 0f,
-                        )
-                    },
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MiuixTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            0.6f to Color.Transparent,
-                        ),
-                    ),
-            )
-            SmallTopAppBar(
-
-                color = Color.Transparent,
+            GlassTopAppBar(
                 title = toolTitle(toolId),
+                backdrop = pageBackdrop,
+                progressiveBlur = true,
+                expandable = true,
+                scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Back,
+                            imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                             contentDescription = tr("返回"),
                             tint = MiuixTheme.colorScheme.onBackground,
                         )
@@ -227,7 +205,7 @@ private fun SymbolCategoryList(sections: List<Pair<String, List<Int>>>, onOpen: 
                                 onClick = { onOpen(index) },
                                 endActions = {
                                     Icon(
-                                        imageVector = MiuixIcons.Basic.ArrowRight,
+                                        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                         contentDescription = null,
                                         tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                     )
@@ -373,7 +351,7 @@ internal fun ModeRow(
         endActions = {
             if (selected) {
                 Icon(
-                    imageVector = MiuixIcons.Basic.Check,
+                    imageVector = MiuixIcons.Symbol.Ok.toImageVector(),
                     contentDescription = tr("已选择"),
                     tint = MiuixTheme.colorScheme.primary,
                 )

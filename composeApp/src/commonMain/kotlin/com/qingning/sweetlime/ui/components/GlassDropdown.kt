@@ -42,12 +42,13 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassDropdownPopupContent
+import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.WindowNavigationEventScope
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
@@ -59,15 +60,19 @@ fun GlassListPopup(
     anchorBoundsOverride: Rect? = null,
     backdrop: Backdrop? = LocalGlassBackdrop.current,
     maxHeight: Dp = GlassPopupDefaults.MaxHeight,
-    onDismissFinished: (() -> Unit)? = null,
-    adjacent: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
     var capturedAnchor by remember { mutableStateOf(Rect.Zero) }
     val anchorBounds = anchorBoundsOverride ?: capturedAnchor
-    val latestOnDismissFinished by rememberUpdatedState(onDismissFinished)
-    LaunchedEffect(show) { if (show) open = true }
+    LaunchedEffect(show) {
+        if (show) {
+            open = true
+        } else if (open) {
+            kotlinx.coroutines.delay(300)
+            open = false
+        }
+    }
     if (!open) return
     Popup(
         popupPositionProvider = remember {
@@ -91,18 +96,13 @@ fun GlassListPopup(
     ) {
         WindowNavigationEventScope {
             Box(Modifier.fillMaxSize()) {
-                GlassDropdownPopupContent(
+                GlassDropdownPopup(
                     show = show,
                     onDismissRequest = onDismissRequest,
                     anchorBounds = anchorBounds,
                     backdrop = backdrop,
                     sizing = GlassPopupSizing(maxHeight = maxHeight),
                     modifier = modifier,
-                    adjacent = adjacent,
-                    onDismissFinished = {
-                        open = false
-                        latestOnDismissFinished?.invoke()
-                    },
                     content = content,
                 )
             }
@@ -128,74 +128,23 @@ fun Os4DropdownPreference(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var rowBounds by remember { mutableStateOf(Rect.Zero) }
-    val actualEnabled = enabled && items.isNotEmpty()
-    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
-    val hapticFeedback = LocalHapticFeedback.current
-    val actionColor = if (actualEnabled) {
-        MiuixTheme.colorScheme.onSurfaceVariantActions
-    } else {
-        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-    }
-    val setExpanded: (Boolean) -> Unit = { next ->
-        if (expanded != next) {
-            expanded = next
-            currentOnExpandedChange?.invoke(next)
-        }
-    }
-
-    BasicComponent(
-        modifier = modifier.onGloballyPositioned { rowBounds = it.boundsInWindow() },
+    GlassDropdownPreference(
+        onSelectedIndexChange = { onSelectedIndexChange?.invoke(it) },
+        items = items,
+        selectedIndex = selectedIndex,
         title = title,
+        backdrop = backdrop,
+        modifier = modifier,
+        enabled = enabled,
+        showValue = showValue,
         titleColor = titleColor,
         summary = summary,
         summaryColor = summaryColor,
         startAction = startAction,
-        endActions = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val value = items.getOrNull(selectedIndex)
-                if (showValue && !value.isNullOrEmpty()) {
-                    Text(
-                        text = value,
-                        modifier = Modifier.padding(end = 8.dp).weight(1f, fill = false),
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = actionColor,
-                        textAlign = TextAlign.End,
-                    )
-                }
-                DropdownArrowEndAction(actionColor = actionColor)
-            }
-        },
         insideMargin = insideMargin,
-        onClick = {
-            setExpanded(!expanded)
-            if (expanded) hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-        },
-        role = Role.DropdownList,
-        holdDownState = expanded,
-        enabled = actualEnabled,
+        sizing = if (maxHeight != null) GlassPopupSizing(maxHeight = maxHeight) else GlassPopupSizing(),
+        onExpandedChange = onExpandedChange,
     )
-
-    GlassListPopup(
-        show = expanded && actualEnabled,
-        onDismissRequest = { setExpanded(false) },
-        anchorBoundsOverride = rowBounds,
-        backdrop = backdrop,
-        maxHeight = maxHeight ?: GlassPopupDefaults.MaxHeight,
-    ) {
-        items.forEachIndexed { index, item ->
-            GlassPopupItem(
-                text = item,
-                selected = index == selectedIndex,
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                    setExpanded(false)
-                    onSelectedIndexChange?.invoke(index)
-                },
-            )
-        }
-    }
 }
 
 @Composable
@@ -216,77 +165,23 @@ fun Os4SpinnerPreference(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     onSelectedIndexChange: ((Int) -> Unit)? = null,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var rowBounds by remember { mutableStateOf(Rect.Zero) }
-    val actualEnabled = enabled && items.isNotEmpty()
-    val currentOnExpandedChange by rememberUpdatedState(onExpandedChange)
-    val hapticFeedback = LocalHapticFeedback.current
-    val actionColor = if (actualEnabled) {
-        MiuixTheme.colorScheme.onSurfaceVariantActions
-    } else {
-        MiuixTheme.colorScheme.disabledOnSecondaryVariant
-    }
-    val setExpanded: (Boolean) -> Unit = { next ->
-        if (expanded != next) {
-            expanded = next
-            currentOnExpandedChange?.invoke(next)
-        }
-    }
-
-    BasicComponent(
-        modifier = modifier.onGloballyPositioned { rowBounds = it.boundsInWindow() },
+    Os4DropdownPreference(
+        items = items.map { it.text },
+        selectedIndex = selectedIndex,
         title = title,
+        modifier = modifier,
         titleColor = titleColor,
         summary = summary,
         summaryColor = summaryColor,
         startAction = startAction,
-        endActions = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val value = items.getOrNull(selectedIndex)?.text
-                if (showValue && !value.isNullOrEmpty()) {
-                    Text(
-                        text = value,
-                        modifier = Modifier.padding(end = 8.dp).weight(1f, fill = false),
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = actionColor,
-                        textAlign = TextAlign.End,
-                    )
-                }
-                DropdownArrowEndAction(actionColor = actionColor)
-            }
-        },
         insideMargin = insideMargin,
-        onClick = {
-            setExpanded(!expanded)
-            if (expanded) hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-        },
-        role = Role.DropdownList,
-        holdDownState = expanded,
-        enabled = actualEnabled,
-    )
-
-    GlassListPopup(
-        show = expanded && actualEnabled,
-        onDismissRequest = { setExpanded(false) },
-        anchorBoundsOverride = rowBounds,
+        maxHeight = maxHeight,
+        enabled = enabled,
+        showValue = showValue,
         backdrop = backdrop,
-        maxHeight = maxHeight ?: GlassPopupDefaults.MaxHeight,
-    ) {
-        items.forEachIndexed { index, item ->
-            GlassPopupItem(
-                text = item.text,
-                summary = item.summary,
-                selected = index == selectedIndex,
-                enabled = item.enabled,
-                onClick = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                    setExpanded(false)
-                    onSelectedIndexChange?.invoke(index)
-                    item.onClick?.invoke()
-                },
-            )
-        }
-    }
+        onExpandedChange = onExpandedChange,
+        onSelectedIndexChange = onSelectedIndexChange,
+    )
 }
 
 @Composable

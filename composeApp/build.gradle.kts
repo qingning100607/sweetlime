@@ -48,8 +48,8 @@ kotlin {
             implementation(libs.miuix.blur)
             implementation(libs.miuix.nav)
             implementation(libs.miuix.squircle)
+            implementation(libs.miuix.glass)
 
-            implementation(libs.haze)
         }
 
         androidMain.dependencies {

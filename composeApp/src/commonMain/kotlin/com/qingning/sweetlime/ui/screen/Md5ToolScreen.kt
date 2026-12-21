@@ -9,8 +9,9 @@ import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Copy
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Composable
 internal fun Md5ToolScreen(onCopyText: (String, String) -> Unit) {
@@ -47,7 +48,7 @@ private fun HashRow(title: String, value: String, onCopy: () -> Unit) {
         onClick = onCopy,
         endActions = {
             Icon(
-                imageVector = MiuixIcons.Copy,
+                imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                 contentDescription = tr("复制"),
                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
             )

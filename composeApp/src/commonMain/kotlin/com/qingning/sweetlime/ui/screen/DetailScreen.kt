@@ -14,12 +14,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.core.i18n.tr
 import com.qingning.sweetlime.core.i18n.trf
@@ -65,14 +59,26 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Paste
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.core.codePointLength
 import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.components.FavoriteGroupDialog
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.Clear
+import top.yukonga.miuix.kmp.icon.symbol.Paste
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.noiseDither
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 
 @Composable
 fun DetailScreen(
@@ -121,8 +127,9 @@ fun DetailScreen(
     var pickFavoriteGroup by remember { mutableStateOf(false) }
 
     val showSpinner = !contentReady || !minElapsed
-    val hazeState = remember { HazeState() }
-    val hazeTint = MiuixTheme.colorScheme.surface
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
     Box(
@@ -134,7 +141,7 @@ fun DetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState)
+                .layerBackdrop(pageBackdrop)
                 .pageBackdropLayer(),
         ) {
         if (showSpinner) {
@@ -169,13 +176,15 @@ fun DetailScreen(
             label = "detailContentAlpha",
         )
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
+                                .graphicsLayer {
                     alpha = contentAlpha
                     translationY = CONTENT_SLIDE_PX * (1f - contentAlpha)
                 }
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
 ,
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
@@ -219,7 +228,7 @@ SmallTitle(text = tr("原文"))
                         },
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Paste,
+                            imageVector = MiuixIcons.Symbol.Paste.toImageVector(),
                             contentDescription = tr("粘贴"),
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
@@ -232,7 +241,7 @@ SmallTitle(text = tr("原文"))
                             },
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Clear,
+                                imageVector = MiuixIcons.Symbol.Clear.toImageVector(),
                                 contentDescription = tr("清空"),
                                 tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                             )
@@ -349,51 +358,25 @@ SmallTitle(text = tr("原文"))
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
                 .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .bleedHorizontal()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            blurRadius = 20.dp,
-                            noiseFactor = 0.15f,
-                            tint = HazeTint(hazeTint.copy(alpha = 0.30f)),
-                        ),
-                    ) {
-                        progressive = HazeProgressive.verticalGradient(
-                            startIntensity = 1f,
-                            endIntensity = 0f,
-                        )
+            ) {
+                GlassTopAppBar(
+                    title = transform.title,
+                    backdrop = pageBackdrop,
+                    progressiveBlur = true,
+                    expandable = true,
+                    scrollBehavior = scrollBehavior,
+                    isContentScrolled = listState.canScrollBackward,
+                    navigationIcon = {
+                        GlassIconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                                contentDescription = tr("返回"),
+                                tint = MiuixTheme.colorScheme.onBackground,
+                            )
+                        }
                     },
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MiuixTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            0.6f to Color.Transparent,
-                        ),
-                    ),
-            )
-            SmallTopAppBar(
-
-                color = Color.Transparent,
-                title = transform.title,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = tr("返回"),
-                            tint = MiuixTheme.colorScheme.onBackground,
-                        )
-                    }
-                },
-            )
-        }
+                )
+            }
     }
 }
 

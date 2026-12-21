@@ -53,34 +53,47 @@ import top.yukonga.miuix.kmp.basic.ListPopupColumn
 import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.basic.ArrowUpDown
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Image
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Sidebar
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.ui.components.TiltPressCard
 import com.qingning.sweetlime.ui.components.OpaqueDropdownPopupTheme
 import com.qingning.sweetlime.ui.components.Os4DropdownPreference
 import com.qingning.sweetlime.ui.components.Os4SpinnerPreference
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Hide
+import top.yukonga.miuix.kmp.icon.symbol.Image
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Layers
+import top.yukonga.miuix.kmp.icon.symbol.Lock
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Sidebar
+import top.yukonga.miuix.kmp.icon.symbol.Theme
+import top.yukonga.miuix.kmp.icon.symbol.Update
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.graphics.RectangleShape
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.noiseDither
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 
 @Composable
 fun SettingsScreen(
@@ -109,26 +122,65 @@ fun SettingsScreen(
 
     val density = LocalDensity.current
 
-    val hazeState = remember { HazeState() }
-    val hazeTint = MiuixTheme.colorScheme.surface
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
     val flowing = LocalFlowingBackground.current
 
-    Box(
+    Scaffold(
         modifier = modifier
             .fillMaxSize()
             .flowingPageBackground(MiuixTheme.colorScheme.surface),
-    ) {
-
+        containerColor = Color.Transparent,
+        topBar = {
+            if (showTopBar) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
+                ) {
+                    GlassTopAppBar(
+                        title = tr("设置"),
+                        backdrop = pageBackdrop,
+                        progressiveBlur = true,
+                        expandable = true,
+                        scrollBehavior = scrollBehavior,
+                        isContentScrolled = listState.canScrollBackward,
+                        navigationIcon = {
+                            GlassIconButton(onClick = onBack) {
+                                Icon(
+                                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                                    contentDescription = tr("返回"),
+                                    tint = MiuixTheme.colorScheme.onBackground,
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+        },
+        popupHost = {},
+        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal),
+    ) { _ ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(state = hazeState)
+                .layerBackdrop(pageBackdrop)
                 .pageBackdropLayer(),
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxSize()
-                    .overScrollVertical()
+                    .then(
+                        if (showTopBar) {
+                            Modifier
+                                .overScrollTopAppBar(scrollBehavior)
+                                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .hyperScrollHaptic(),
 
             contentPadding = PaddingValues(
@@ -158,14 +210,14 @@ fun SettingsScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         settings.monet = it
                     },
-                    startAction = { RowStartIcon(MiuixIcons.Theme) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Theme.toImageVector()) },
                 )
                 OpaqueDropdownPopupTheme {
                     Os4DropdownPreference(
                         title = tr("主题模式"),
                         items = listOf(tr("跟随系统"), tr("浅色"), tr("深色")),
                         selectedIndex = settings.themeMode.coerceIn(ThemeMode.SYSTEM, ThemeMode.DARK),
-                        startAction = { RowStartIcon(MiuixIcons.Hide) },
+                        startAction = { RowStartIcon(MiuixIcons.Symbol.Hide.toImageVector()) },
                         onSelectedIndexChange = { index ->
                             settings.themeMode = when (index) {
                                 1 -> ThemeMode.LIGHT
@@ -182,7 +234,7 @@ fun SettingsScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         settings.floatingBottomBar = it
                     },
-                    startAction = { RowStartIcon(MiuixIcons.Sidebar) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Sidebar.toImageVector()) },
                 )
                 if (settings.floatingBottomBar) {
                     OpaqueDropdownPopupTheme {
@@ -190,7 +242,7 @@ fun SettingsScreen(
                             title = tr("底栏样式"),
                             items = listOf(tr("液态玻璃"), "HyperOS4"),
                             selectedIndex = settings.floatingBarStyle.coerceIn(0, 1),
-                            startAction = { RowStartIcon(MiuixIcons.Sidebar) },
+                            startAction = { RowStartIcon(MiuixIcons.Symbol.Sidebar.toImageVector()) },
                             onSelectedIndexChange = { index -> settings.floatingBarStyle = index },
                         )
                     }
@@ -204,7 +256,7 @@ fun SettingsScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
                         settings.flowingBackground = it
                     },
-                    startAction = { RowStartIcon(MiuixIcons.Layers) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Layers.toImageVector()) },
                 )
 
                 OpaqueDropdownPopupTheme {
@@ -212,7 +264,7 @@ fun SettingsScreen(
                         title = tr("流光风格"),
                         items = listOf(tr("跟随系统"), "OS 2", "OS 3"),
                         selectedIndex = settings.flowingStyle.coerceIn(HyperOsStyle.AUTO, HyperOsStyle.OS3),
-                        startAction = { RowStartIcon(MiuixIcons.Image) },
+                        startAction = { RowStartIcon(MiuixIcons.Symbol.Image.toImageVector()) },
                         enabled = settings.flowingBackground,
                         titleColor = if (settings.flowingBackground) {
                             BasicComponentDefaults.titleColor()
@@ -232,7 +284,7 @@ fun SettingsScreen(
                         settings.predictiveBack = it
                         applyPredictiveBack(it)
                     },
-                    startAction = { RowStartIcon(MiuixIcons.Back) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Back.toImageVector()) },
                 )
             }
             SmallTitle(text = tr("语言"))
@@ -266,7 +318,7 @@ fun SettingsScreen(
             ) {
                 BasicComponent(
                     title = tr("兼容性提示"),
-                    startAction = { RowStartIcon(MiuixIcons.Help) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Help.toImageVector()) },
                     summary = tr("花体、特殊符号等字符依赖系统字体，个别机型或 App 里可能显示成方框、问号，") +
                         tr("这是字体缺失导致的正常现象，换台设备或换成支持字体的 App 就能正常显示。") +
                         tr("另外不同平台（微信 / QQ / 游戏等）的昵称规则不一样，个别符号可能被过滤或截断，") +
@@ -291,13 +343,13 @@ fun SettingsScreen(
                 BasicComponent(
                     title = tr("检查更新"),
                     summary = updateSummary,
-                    startAction = { RowStartIcon(MiuixIcons.Update) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Update.toImageVector()) },
                     onClick = {
                         if (newer != null) onOpenDownload() else onCheckUpdate()
                     },
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Refresh,
+                            imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
                             contentDescription = tr("检查更新"),
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
@@ -306,10 +358,10 @@ fun SettingsScreen(
                 BasicComponent(
                     title = tr("隐私政策"),
                     onClick = onOpenPrivacy,
-                    startAction = { RowStartIcon(MiuixIcons.Lock) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Lock.toImageVector()) },
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Info,
+                            imageVector = MiuixIcons.Symbol.Info.toImageVector(),
                             contentDescription = tr("打开隐私政策"),
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
@@ -327,10 +379,10 @@ fun SettingsScreen(
                 BasicComponent(
                     title = tr("关于 SweetLime"),
                     onClick = onOpenAbout,
-                    startAction = { RowStartIcon(MiuixIcons.Info) },
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Info.toImageVector()) },
                     endActions = {
                         Icon(
-                            imageVector = MiuixIcons.Basic.ArrowRight,
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                             contentDescription = tr("打开关于页"),
                             tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                         )
@@ -344,58 +396,6 @@ fun SettingsScreen(
         }
         }
 
-        if (showTopBar) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .bleedHorizontal()
-
-                .hazeEffect(
-                    state = hazeState,
-                    style = HazeStyle(
-                        blurRadius = 20.dp,
-                        noiseFactor = 0.15f,
-                        tint = HazeTint(hazeTint.copy(alpha = if (flowing) 0.16f else 0.30f)),
-                    ),
-                ) {
-                    progressive = HazeProgressive.verticalGradient(
-                        startIntensity = 1f,
-                        endIntensity = 0f,
-                    )
-                },
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MiuixTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            0.6f to Color.Transparent,
-                        ),
-                    ),
-            )
-            SmallTopAppBar(
-                title = tr("设置"),
-                color = Color.Transparent,
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = tr("返回"),
-                            tint = MiuixTheme.colorScheme.onBackground,
-                        )
-                    }
-                },
-            )
-        }
-        }
     }
 }
 

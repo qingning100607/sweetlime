@@ -74,16 +74,10 @@ import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.data.RecentStore
 import com.qingning.sweetlime.data.SweetLimeSettings
 import com.qingning.sweetlime.ui.components.FloatingBottomBar
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import com.qingning.sweetlime.ui.components.FloatingBottomBarItem
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import com.qingning.sweetlime.ui.effect.BgEffectBackground
 import com.qingning.sweetlime.ui.effect.FlowingSurface
 import com.qingning.sweetlime.ui.effect.glassBarBackdrop
@@ -124,12 +118,6 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.ConvertFile
-import top.yukonga.miuix.kmp.icon.extended.Favorites
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.nav.core.NavCornerClipMode
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
@@ -145,6 +133,18 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
+import top.yukonga.miuix.kmp.icon.symbol.Favorites
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Settings
+import top.yukonga.miuix.kmp.icon.symbol.Tune
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.noiseDither
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 
 @Composable
 fun SweetLimeApp() {
@@ -252,7 +252,7 @@ fun SweetLimeApp() {
             } else {
                 NavSwipeDirection.LeftToRight
             }
-            val appBackdrop = rememberLayerBackdrop()
+            val appBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -496,9 +496,8 @@ private fun RootScaffold(
     var topBarHeight by remember { mutableStateOf(0.dp) }
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val backdrop = rememberLayerBackdrop()
+    val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 
-    val hazeState = remember { HazeState() }
 
     val scrollBehavior = MiuixScrollBehavior()
 
@@ -547,9 +546,7 @@ private fun RootScaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .layerBackdrop(backdrop)
-                .hazeSource(state = hazeState)
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
-
                 .then(
                     if (flowing) {
                         Modifier.glassBarBackdrop()
@@ -632,63 +629,31 @@ CompositionLocalProvider(
                 .fillMaxWidth()
                 .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .bleedHorizontal()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-
-                            blurRadius = 20.dp,
-                            noiseFactor = 0.15f,
-                            tint = HazeTint(glassTint.copy(alpha = if (flowing) 0.16f else 0.30f)),
-                        ),
-                    ) {
-                        progressive = HazeProgressive.verticalGradient(
-                            startIntensity = 1f,
-                            endIntensity = 0f,
-                        )
-                    },
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MiuixTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            0.6f to Color.Transparent,
-                        ),
-                    ),
-            )
             val pageTitle = when (tabState.selectedPage) {
                 0 -> tr("转换")
                 1 -> tr("工具")
                 2 -> tr("收藏")
                 else -> tr("设置")
             }
-            TopAppBar(
-
+            GlassTopAppBar(
                 title = pageTitle,
-                largeTitle = pageTitle,
-                color = Color.Transparent,
+                backdrop = backdrop,
+                progressiveBlur = true,
+                expandable = true,
                 scrollBehavior = scrollBehavior,
                 actions = {
                     when (tabState.selectedPage) {
-                        2 -> IconButton(onClick = { favoriteAddGroupRequest++ }) {
+                        2 -> GlassIconButton(onClick = { favoriteAddGroupRequest++ }) {
                             Icon(
-                                imageVector = MiuixIcons.Add,
+                                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
                                 contentDescription = tr("添加分组"),
                                 tint = MiuixTheme.colorScheme.onSurface,
                             )
                         }
-
                         3 -> Unit
-
-                        else -> IconButton(onClick = onOpenSearch) {
+                        else -> GlassIconButton(onClick = onOpenSearch) {
                             Icon(
-                                imageVector = MiuixIcons.Search,
+                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
                                 contentDescription = tr("搜索"),
                                 tint = MiuixTheme.colorScheme.onSurface,
                             )
@@ -732,10 +697,10 @@ if (floatingBarStyle == 1) {
                                     bottom = 8.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
                                 ),
                                 items = listOf(
-                                    GlassNavigationItem(MiuixIcons.ConvertFile, tr("转换"), tr("转换")),
-                                    GlassNavigationItem(MiuixIcons.Tune, tr("工具"), tr("工具")),
-                                    GlassNavigationItem(MiuixIcons.Favorites, tr("收藏"), tr("收藏")),
-                                    GlassNavigationItem(MiuixIcons.Settings, tr("设置"), tr("设置")),
+                                    GlassNavigationItem(MiuixIcons.Symbol.ConvertFile.toImageVector(), tr("转换"), tr("转换")),
+                                    GlassNavigationItem(MiuixIcons.Symbol.Tune.toImageVector(), tr("工具"), tr("工具")),
+                                    GlassNavigationItem(MiuixIcons.Symbol.Favorites.toImageVector(), tr("收藏"), tr("收藏")),
+                                    GlassNavigationItem(MiuixIcons.Symbol.Settings.toImageVector(), tr("设置"), tr("设置")),
                                 ),
                                 selectedIndex = tabState.selectedPage,
                                 onSelect = { tabState.animateToPage(it) },
@@ -755,10 +720,10 @@ if (floatingBarStyle == 1) {
                         backdrop = backdrop,
                         tabsCount = 4,
                     ) { activateTab ->
-                        LiquidBarItem(0, tabState.selectedPage, activateTab, MiuixIcons.ConvertFile, tr("转换"))
-                        LiquidBarItem(1, tabState.selectedPage, activateTab, MiuixIcons.Tune, tr("工具"))
-                        LiquidBarItem(2, tabState.selectedPage, activateTab, MiuixIcons.Favorites, tr("收藏"))
-                        LiquidBarItem(3, tabState.selectedPage, activateTab, MiuixIcons.Settings, tr("设置"))
+                        LiquidBarItem(0, tabState.selectedPage, activateTab, MiuixIcons.Symbol.ConvertFile.toImageVector(), tr("转换"))
+                        LiquidBarItem(1, tabState.selectedPage, activateTab, MiuixIcons.Symbol.Tune.toImageVector(), tr("工具"))
+                        LiquidBarItem(2, tabState.selectedPage, activateTab, MiuixIcons.Symbol.Favorites.toImageVector(), tr("收藏"))
+                        LiquidBarItem(3, tabState.selectedPage, activateTab, MiuixIcons.Symbol.Settings.toImageVector(), tr("设置"))
                     }
                         }
                 }
@@ -781,25 +746,25 @@ if (floatingBarStyle == 1) {
                     NavigationBarItem(
                         selected = tabState.selectedPage == 0,
                         onClick = { tabState.animateToPage(0) },
-                        icon = MiuixIcons.ConvertFile,
+                        icon = MiuixIcons.Symbol.ConvertFile.toImageVector(),
                         label = tr("转换"),
                     )
                     NavigationBarItem(
                         selected = tabState.selectedPage == 1,
                         onClick = { tabState.animateToPage(1) },
-                        icon = MiuixIcons.Tune,
+                        icon = MiuixIcons.Symbol.Tune.toImageVector(),
                         label = tr("工具"),
                     )
                     NavigationBarItem(
                         selected = tabState.selectedPage == 2,
                         onClick = { tabState.animateToPage(2) },
-                        icon = MiuixIcons.Favorites,
+                        icon = MiuixIcons.Symbol.Favorites.toImageVector(),
                         label = tr("收藏"),
                     )
                     NavigationBarItem(
                         selected = tabState.selectedPage == 3,
                         onClick = { tabState.animateToPage(3) },
-                        icon = MiuixIcons.Settings,
+                        icon = MiuixIcons.Symbol.Settings.toImageVector(),
                         label = tr("设置"),
                     )
                     }

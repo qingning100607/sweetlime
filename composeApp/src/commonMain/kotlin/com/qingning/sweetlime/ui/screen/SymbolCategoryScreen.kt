@@ -10,12 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.utils.overScrollVertical
-import dev.chrisbanes.haze.HazeProgressive
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.hazeSource
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -54,12 +48,25 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
+import top.yukonga.miuix.kmp.icon.symbol.Back
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import androidx.compose.ui.graphics.RectangleShape
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.noiseDither
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 
 private val chipWidthCache = HashMap<String, androidx.compose.ui.unit.Dp>()
 
@@ -105,8 +112,9 @@ fun SymbolCategoryScreen(
     val availableWidth = screenWidth - 24.dp
     val perRow = (((availableWidth + 8.dp) / (chipWidth + 8.dp)).toInt()).coerceIn(2, 8)
     val symbolRows = remember(category.symbols, perRow) { category.symbols.chunked(perRow) }
-    val hazeState = remember { HazeState() }
-    val hazeTint = MiuixTheme.colorScheme.surface
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val listState = rememberLazyListState()
+    val scrollBehavior = MiuixScrollBehavior()
     var topBarHeight by remember {
         mutableStateOf(
             if (cachedTopBarHeight == androidx.compose.ui.unit.Dp.Unspecified) {
@@ -133,7 +141,7 @@ fun SymbolCategoryScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .hazeSource(state = hazeState)
+                    .layerBackdrop(pageBackdrop)
                     .pageBackdropLayer(),
             ) {
             if (showSpinner) {
@@ -166,13 +174,15 @@ fun SymbolCategoryScreen(
                 label = "symbolContentAlpha",
             )
             LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
+                                .graphicsLayer {
                     alpha = contentAlpha
                     translationY = CONTENT_SLIDE_PX * (1f - contentAlpha)
                 }
-                .overScrollVertical()
+                .overScrollVertical(onOffsetChanged = { scrollBehavior.state.overscrollOffset = it })
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
 ,
             contentPadding = PaddingValues(bottom = 24.dp),
         ) {
@@ -217,43 +227,17 @@ fun SymbolCategoryScreen(
                     cachedTopBarHeight = measured
                 },
         ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .bleedHorizontal()
-                    .hazeEffect(
-                        state = hazeState,
-                        style = HazeStyle(
-                            blurRadius = 20.dp,
-                            noiseFactor = 0.15f,
-                            tint = HazeTint(hazeTint.copy(alpha = 0.30f)),
-                        ),
-                    ) {
-                        progressive = HazeProgressive.verticalGradient(
-                            startIntensity = 1f,
-                            endIntensity = 0f,
-                        )
-                    },
-            )
-
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to MiuixTheme.colorScheme.surface.copy(alpha = 0.55f),
-                            0.6f to Color.Transparent,
-                        ),
-                    ),
-            )
-            SmallTopAppBar(
-
-                color = Color.Transparent,
+            GlassTopAppBar(
                 title = category.title,
+                backdrop = pageBackdrop,
+                progressiveBlur = true,
+                expandable = true,
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = listState.canScrollBackward,
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(onClick = onBack) {
                         Icon(
-                            imageVector = MiuixIcons.Back,
+                            imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                             contentDescription = tr("返回"),
                             tint = MiuixTheme.colorScheme.onBackground,
                         )
