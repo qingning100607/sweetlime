@@ -27,7 +27,15 @@ class SweetLimeSettingsTest {
         val settings = SweetLimeSettings(EmptyStore())
 
         assertFalse(settings.flowingBackground, "流光背景首装应该是关的")
-        assertFalse(settings.floatingBottomBar, "悬浮底栏首装应该是关的（用贴底标准底栏）")
+        assertTrue(settings.floatingBottomBar, "悬浮底栏首装应该是开的")
+        assertEquals(0, settings.floatingBarStyle, "底栏样式首装应该是液态玻璃")
+        assertTrue(settings.blurEnabled, "模糊效果首装应该是开的")
+        assertTrue(settings.predictiveBack, "预测性返回动画首装应该是开的")
+        assertFalse(settings.pureBlack, "纯黑背景首装应该是关的")
+        assertEquals(0, settings.keyColor, "强调色首装应该是默认")
+        assertEquals("TonalSpot", settings.paletteStyle)
+        assertEquals("Spec2025", settings.colorSpec)
+        assertEquals(1f, settings.pageScale, "界面缩放首装应该是 100%")
         assertEquals(ThemeMode.SYSTEM, settings.themeMode, "首装应该是跟随系统")
 
         assertEquals(AppLanguage.AUTO_CODE, settings.language, "首装应该是跟随系统语言")

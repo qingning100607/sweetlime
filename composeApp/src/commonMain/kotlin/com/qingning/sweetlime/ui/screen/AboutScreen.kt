@@ -48,7 +48,6 @@ import com.qingning.sweetlime.core.AUTHOR_LINK
 import com.qingning.sweetlime.core.COMMUNITY_LINK
 import com.qingning.sweetlime.core.REPO_URL
 import com.qingning.sweetlime.core.i18n.tr
-import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.core.rememberLimeLogo
 import com.qingning.sweetlime.ui.components.tiltOnPress
 import com.qingning.sweetlime.ui.effect.BgEffectBackground

@@ -1,12 +1,10 @@
 package com.qingning.sweetlime.ui.screen
 import com.qingning.sweetlime.ui.effect.hyperScrollHaptic
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,21 +47,13 @@ import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.effect.rememberHyperHapticFeedback
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownImpl
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.ListPopupColumn
-import top.yukonga.miuix.kmp.basic.PopupPositionProvider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.overlay.OverlayListPopup
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import com.qingning.sweetlime.ui.components.ConfirmDialog
 import com.qingning.sweetlime.ui.components.GlassEntriesPopup
 import com.qingning.sweetlime.ui.components.TextInputDialog
@@ -79,12 +69,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.Add
-import com.qingning.sweetlime.ui.effect.flowingPageBackground
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import androidx.compose.animation.AnimatedVisibility
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop

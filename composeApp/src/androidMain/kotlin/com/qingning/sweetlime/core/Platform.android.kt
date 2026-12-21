@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import com.qingning.sweetlime.AppContext
-import com.qingning.sweetlime.SweetLimeApplication
 import com.qingning.sweetlime.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

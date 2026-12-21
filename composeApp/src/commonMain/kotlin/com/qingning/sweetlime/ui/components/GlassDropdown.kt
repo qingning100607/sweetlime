@@ -3,7 +3,6 @@ package com.qingning.sweetlime.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -11,18 +10,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -32,15 +25,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
@@ -229,37 +218,5 @@ fun GlassEntriesPopup(
                 )
             }
         }
-    }
-}
-
-@Composable
-fun Os4IconDropdownMenu(
-    entries: List<DropdownEntry>,
-    modifier: Modifier = Modifier,
-    collapseOnSelection: Boolean = true,
-    minHeight: Dp = 40.dp,
-    maxHeight: Dp = GlassPopupDefaults.MaxHeight,
-    backdrop: Backdrop? = LocalGlassBackdrop.current,
-    content: @Composable () -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val hapticFeedback = LocalHapticFeedback.current
-    Box(modifier = modifier) {
-        IconButton(
-            onClick = {
-                expanded = true
-                hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-            },
-            holdDownState = expanded,
-            minHeight = minHeight,
-        ) { content() }
-        GlassEntriesPopup(
-            show = expanded,
-            entries = entries,
-            onDismissRequest = { expanded = false },
-            backdrop = backdrop,
-            maxHeight = maxHeight,
-            collapseOnSelection = collapseOnSelection,
-        )
     }
 }

@@ -1,7 +1,6 @@
 package com.qingning.sweetlime.ui.screen
 import com.qingning.sweetlime.ui.effect.hyperScrollHaptic
 
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import com.qingning.sweetlime.core.i18n.tr
 import com.qingning.sweetlime.core.i18n.trf
 import androidx.compose.foundation.layout.Arrangement
@@ -60,13 +59,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 import androidx.compose.foundation.lazy.rememberLazyListState
 import top.yukonga.miuix.kmp.icon.symbol.Search
-import com.qingning.sweetlime.ui.effect.flowingPageBackground
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
