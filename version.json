@@ -2,6 +2,6 @@
   "version": "2.9.98",
   "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.98",
   "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.98/SweetLime-release.apk",
-  "notes": "- 主题合并至外观内，设置按「主题 / 界面 / 导航 / 背景」分组\n- 新增界面缩放\n- 新增 Monet 展开项：强调色、色彩风格、色彩标准、纯黑背景\n- 收藏页新增搜索，并支持排序（按标题 / 按时间 / 自定义 + 倒序）\n- 新增分组重命名、置顶、置底、上移、下移\n- 调整每页搜索的逻辑\n- 其它细节优化",
+  "notes": "· 主题合并至外观内，设置按「主题 / 界面 / 导航 / 背景」分组\n· 新增界面缩放\n· 新增 Monet 展开项：强调色、色彩风格、色彩标准、纯黑背景\n· 收藏页新增搜索，并支持排序（按标题 / 按时间 / 自定义 + 倒序）\n· 新增分组重命名、置顶、置底、上移、下移\n· 调整每页搜索的逻辑\n· 其它细节优化",
   "note": "应用内「检查更新」的备用源。GitHub API 对匿名请求有频率限制（共享出口 IP 时很容易撞到），这个文件走 raw CDN，没有限制。发版时由 gh_release.py 自动更新。 url = 发布页；apk = 安装包直链（应用内直接下载用）。"
 }
