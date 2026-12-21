@@ -44,13 +44,13 @@ Limitations (by design): zip only (no rar / 7z / tar.gz); writes are not atomic,
 | Item | Value |
 |---|---|
 | Language / UI | Kotlin Multiplatform **2.4.10** + Compose Multiplatform **1.12.1** |
-| UI library | Miuix **0.9.4** (`miuix-ui` / `icons` / `preference` / `blur` / `squircle`) |
+| UI library | Miuix **0.9.5-rc06** (`miuix-ui` / `icons` / `preference` / `blur` / `squircle` / `nav` / `glass`) |
 | AGP / Gradle | **9.1.0** / **9.3.1** |
 | Dependencies | androidx activity-compose 1.13.0 |
 | SDK | compileSdk **37**, minSdk **33** (floor for blur and predictive back), targetSdk **36** |
 | Version | versionCode **2997** / versionName **2.9.97** |
 
-> compileSdk has to be 37: the AAR metadata of Miuix 0.9.4 and androidx.compose 1.12.1 requires it;
+> compileSdk has to be 37: the AAR metadata of Miuix 0.9.5-rc06 and androidx.compose 1.12.1 requires it;
 > compose 1.12.1 requires AGP ≥ 9.1.0, and AGP 9.1.0 requires Gradle ≥ 9.3.1.
 
 ## Build
