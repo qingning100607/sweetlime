@@ -77,6 +77,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 @Composable
 fun GroupScreen(
@@ -91,7 +92,7 @@ fun GroupScreen(
 ) {
 
     val styles = remember(group) { TransformRegistry.all.filter { it.group == group } }
-    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val pageBackdrop = rememberBlurBackdrop()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     var topBarHeight by remember { mutableStateOf(0.dp) }
@@ -106,7 +107,7 @@ fun GroupScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(pageBackdrop)
+                .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
                 .pageBackdropLayer(),
         ) {
 

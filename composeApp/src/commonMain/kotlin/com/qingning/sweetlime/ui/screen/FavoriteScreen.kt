@@ -74,6 +74,20 @@ import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Delete
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.Add
+import com.qingning.sweetlime.ui.effect.flowingPageBackground
+import com.qingning.sweetlime.ui.effect.pageBackdropLayer
+import androidx.compose.animation.AnimatedVisibility
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 private const val GROUP_EXPAND_MS = 280
 private const val FAVORITE_LOAD_MIN_MS = 300L
@@ -87,7 +101,12 @@ fun FavoriteScreen(
     addGroupRequest: Int = 0,
     onCopy: (TransformItem) -> Unit,
     onOpen: (TransformItem) -> Unit,
+    onAddGroup: () -> Unit = {},
 ) {
+    var topBarHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val pageBackdrop = rememberBlurBackdrop()
+    val scrollBehavior = MiuixScrollBehavior()
 
     val favoriteKeys = favorites.keys.toList()
     var showAddGroup by remember { mutableStateOf(false) }
@@ -116,14 +135,22 @@ fun FavoriteScreen(
     }
 
     val listState = rememberLazyListState()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
+                .pageBackdropLayer(),
+        ) {
     LazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .overScrollVertical()
+            .overScrollTopAppBar(scrollBehavior)
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
             .hyperScrollHaptic(),
         contentPadding = PaddingValues(
-            top = outerPadding.calculateTopPadding(),
+            top = topBarHeight,
             bottom = outerPadding.calculateBottomPadding(),
         ),
     ) {
@@ -189,9 +216,6 @@ fun FavoriteScreen(
                                 .padding(horizontal = 16.dp)
                                 .padding(bottom = 12.dp)
 
-                                .animateContentSize(
-                                    animationSpec = tween(GROUP_EXPAND_MS, easing = FastOutSlowInEasing),
-                                ),
                         ) {
 
                             val canDelete = group.isNotEmpty()
@@ -229,7 +253,7 @@ fun FavoriteScreen(
                                 )
                             }
 
-                            if (!collapsed) {
+                            AnimatedVisibility(visible = !collapsed) {
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     if (list.isEmpty()) {
                                         Text(
@@ -259,6 +283,33 @@ fun FavoriteScreen(
         }
 
     }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
+        ) {
+            GlassTopAppBar(
+                title = tr("收藏"),
+                backdrop = pageBackdrop,
+                progressiveBlur = true,
+                expandable = true,
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = listState.canScrollBackward,
+                actions = {
+                    GlassIconButton(onClick = onAddGroup) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Add.toImageVector(),
+                            contentDescription = tr("添加分组"),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
 
     ConfirmDialog(
         show = pendingRemove != null,

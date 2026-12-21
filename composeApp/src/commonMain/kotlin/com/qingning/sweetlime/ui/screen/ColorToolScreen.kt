@@ -41,6 +41,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 internal fun ColorToolScreen(onCopyText: (String, String) -> Unit) {
@@ -56,7 +57,7 @@ internal fun ColorToolScreen(onCopyText: (String, String) -> Unit) {
         modifier = Modifier
             .fillMaxSize()
 
-            .overScrollVertical(),
+            .overScrollVertical().toolNestedScroll(),
         contentPadding = PaddingValues(bottom = 24.dp, start = 16.dp, end = 16.dp),
     ) {
         item {

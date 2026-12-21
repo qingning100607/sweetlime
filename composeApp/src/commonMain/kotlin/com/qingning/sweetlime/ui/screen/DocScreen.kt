@@ -18,6 +18,7 @@ import com.qingning.sweetlime.ui.components.GlassTopBarScaffold
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 fun DocScreen(
@@ -32,7 +33,7 @@ fun DocScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .overScrollVertical()
+                .overScrollVertical().toolNestedScroll()
 ,
             contentPadding = PaddingValues(top = topPadding + 8.dp, bottom = 48.dp),
         ) {

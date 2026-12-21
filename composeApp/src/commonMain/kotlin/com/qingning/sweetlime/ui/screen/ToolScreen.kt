@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,16 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+
+val LocalToolScrollBehavior = staticCompositionLocalOf<top.yukonga.miuix.kmp.basic.ScrollBehavior?> { null }
+
+@Composable
+fun Modifier.toolNestedScroll(): Modifier {
+    val sb = LocalToolScrollBehavior.current ?: return this
+    return this.nestedScroll(sb.nestedScrollConnection)
+}
 
 internal fun toolTitle(id: String): String =
     TOOL_ENTRIES.firstOrNull { it.id == id }?.title ?: tr("工具")
@@ -83,7 +94,7 @@ fun ToolScreen(
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val pageBackdrop = rememberBlurBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
     Box(
         modifier = modifier
@@ -95,11 +106,11 @@ fun ToolScreen(
             modifier = Modifier
                 .fillMaxSize()
 
-                .layerBackdrop(pageBackdrop)
+                .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
                 .pageBackdropLayer(),
         ) {
 
-            CompositionLocalProvider(LocalTopBarInset provides topBarHeight) {
+            CompositionLocalProvider(LocalTopBarInset provides topBarHeight, LocalToolScrollBehavior provides scrollBehavior) {
             Column(modifier = Modifier.fillMaxSize()) {
                 when (toolId) {
             "symbol" -> SymbolCategoryList(
@@ -158,6 +169,7 @@ fun ToolScreen(
                 progressiveBlur = true,
                 expandable = true,
                 scrollBehavior = scrollBehavior,
+                isContentScrolled = scrollBehavior.state.collapsedFraction > 0.01f,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) {
                         Icon(
@@ -179,7 +191,7 @@ private fun SymbolCategoryList(sections: List<Pair<String, List<Int>>>, onOpen: 
     androidx.compose.foundation.lazy.LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .overScrollVertical()
+            .overScrollVertical().toolNestedScroll()
 ,
 
         contentPadding = PaddingValues(top = 8.dp + topInset, bottom = 48.dp),
@@ -235,7 +247,7 @@ internal fun ConverterToolScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .overScrollVertical()
+            .overScrollVertical().toolNestedScroll()
 ,
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {

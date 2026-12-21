@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 fun LicensesScreen(
@@ -45,7 +46,7 @@ fun LicensesScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .overScrollVertical(),
+                .overScrollVertical().toolNestedScroll(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 top = topPadding + 8.dp,
                 bottom = 48.dp,

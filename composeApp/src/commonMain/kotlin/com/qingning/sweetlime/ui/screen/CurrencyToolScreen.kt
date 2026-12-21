@@ -47,6 +47,11 @@ import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import com.qingning.sweetlime.ui.components.LocalGlassBackdrop
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
 
 @Composable
 internal fun CurrencyToolScreen(onCopyText: (String, String) -> Unit) {
@@ -77,7 +82,7 @@ internal fun CurrencyToolScreen(onCopyText: (String, String) -> Unit) {
         modifier = Modifier
             .fillMaxSize()
 
-            .overScrollVertical(),
+            .overScrollVertical().toolNestedScroll(),
         contentPadding = PaddingValues(bottom = 24.dp, start = 12.dp, end = 12.dp),
     ) {
         item {
@@ -181,46 +186,23 @@ private fun CurrencyPickRow(
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        BasicComponent(
-            title = title,
-            summary = CurrencyApi.displayName(code),
-            onClick = {
-                                onExpand()
-            },
-            endActions = {
-                Text(
-                    text = code,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
-                    contentDescription = null,
-                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                )
-            },
-        )
-
-        val options = remember(AppLocale.current) { CurrencyApi.COMMON }
-        GlassEntriesPopup(
-            show = expanded,
-            entries = listOf(
-                DropdownEntry(
-                    items = options.map { entry ->
-                        DropdownItem(
-                            text = "${entry.first} ${entry.second}",
-                            selected = entry.second == code,
-                            onClick = { onPick(entry.second) },
-                        )
-                    },
-                ),
-            ),
-            onDismissRequest = onDismiss,
-        )
-    }
+    val options = remember(AppLocale.current) { CurrencyApi.COMMON }
+    val items = options.map { "${it.first} ${it.second}" }
+    val selectedIndex = options.indexOfFirst { it.second == code }.coerceAtLeast(0)
+    GlassDropdownPreference(
+        onSelectedIndexChange = { idx -> options.getOrNull(idx)?.let { onPick(it.second) } },
+        items = items,
+        selectedIndex = selectedIndex,
+        title = title,
+        backdrop = if (LocalFlowingBackground.current) null else LocalGlassBackdrop.current,
+        summary = CurrencyApi.displayName(code),
+        visuals = if (LocalFlowingBackground.current) {
+            GlassPopupDefaults.visuals(containerColor = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 1f), alpha = 1f)
+        } else {
+            GlassPopupDefaults.visuals()
+        },
+        onExpandedChange = { if (it) onExpand() else onDismiss() },
+    )
 }
 
 private fun formatDecimal(value: Double, digits: Int): String {

@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.qingning.sweetlime.core.StyleGroup
@@ -84,6 +85,7 @@ import com.qingning.sweetlime.ui.effect.glassBarBackdrop
 import com.qingning.sweetlime.ui.effect.HyperOsStyle
 import com.qingning.sweetlime.ui.effect.rememberHyperHapticFeedback
 import com.qingning.sweetlime.ui.components.rememberTabPagerState
+import com.qingning.sweetlime.ui.effect.LocalEnableBlur
 import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
 import com.qingning.sweetlime.ui.effect.bleedHorizontal
 import com.qingning.sweetlime.ui.nav.Route
@@ -145,6 +147,8 @@ import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.noiseDither
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+import com.qingning.sweetlime.ui.screen.AppearanceScreen
 
 @Composable
 fun SweetLimeApp() {
@@ -219,15 +223,28 @@ fun SweetLimeApp() {
         push(Route.Item(styleId, text))
     }
 
-    SweetLimeTheme(monet = settings.monet, themeMode = settings.themeMode) {
+    SweetLimeTheme(
+        monet = settings.monet,
+        themeMode = settings.themeMode,
+        enableBlur = settings.blurEnabled,
+        keyColor = settings.keyColor,
+        paletteStyle = settings.paletteStyle,
+        colorSpec = settings.colorSpec,
+        pureBlack = settings.pureBlack,
+    ) {
 
         val overScrollState = remember { OverScrollState() }
 
         val haptic = rememberHyperHapticFeedback()
+        val systemDensity = LocalDensity.current
+        val density = remember(systemDensity, settings.pageScale) {
+            Density(systemDensity.density * settings.pageScale, systemDensity.fontScale)
+        }
         CompositionLocalProvider(
             LocalOverscrollFactory provides MiuixOverscrollFactory,
             LocalOverScrollState provides overScrollState,
             LocalHapticFeedback provides haptic,
+            LocalDensity provides density,
         ) {
 
         Scaffold(
@@ -252,11 +269,11 @@ fun SweetLimeApp() {
             } else {
                 NavSwipeDirection.LeftToRight
             }
-            val appBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+            val appBackdrop = rememberBlurBackdrop()
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(appBackdrop),
+                    .then(if (appBackdrop != null) Modifier.layerBackdrop(appBackdrop) else Modifier),
             ) {
             CompositionLocalProvider(
                 LocalGlassBackdrop provides if (settings.flowingBackground) null else appBackdrop,
@@ -298,6 +315,7 @@ fun SweetLimeApp() {
                         onCopy = ::copy,
                         onOpenGroup = { push(Route.Group(it.name)) },
                         onOpenTool = { push(Route.Tool(it)) },
+                        onOpenAppearance = { push(Route.Appearance) },
                         onOpenItem = { openStyle(it.styleId, it.input) },
                         onOpenSearch = { push(Route.Search) },
                         settings = settings,
@@ -380,6 +398,7 @@ fun SweetLimeApp() {
                         SettingsScreen(
                         settings = settings,
                         onBack = { goBack() },
+                        onOpenAppearance = { push(Route.Appearance) },
                         onCopyText = ::copyRaw,
                         onOpenUrl = ::openUrl,
                         onOpenPrivacy = { push(Route.Privacy) },
@@ -394,6 +413,14 @@ fun SweetLimeApp() {
 
                 }
 
+                entry<Route.Appearance>(swipeDismiss = navSwipeDismiss) {
+                    GlassBackdropHost {
+                        AppearanceScreen(
+                            settings = settings,
+                            onBack = { goBack() },
+                        )
+                    }
+                }
                 entry<Route.Search>(swipeDismiss = navSwipeDismiss) {
                     SearchScreen(
                         onBack = { goBack() },
@@ -476,6 +503,7 @@ private fun RootScaffold(
     onCopy: (TransformItem) -> Unit,
     onOpenGroup: (StyleGroup) -> Unit,
     onOpenTool: (String) -> Unit,
+    onOpenAppearance: () -> Unit,
     onOpenItem: (TransformItem) -> Unit,
     onOpenSearch: () -> Unit,
     settings: SweetLimeSettings,
@@ -496,10 +524,10 @@ private fun RootScaffold(
     var topBarHeight by remember { mutableStateOf(0.dp) }
     var bottomBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val backdrop = rememberBlurBackdrop()
+    val barBackdrop = backdrop ?: rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
 
 
-    val scrollBehavior = MiuixScrollBehavior()
 
     val tabPagerState = rememberPagerState(pageCount = { 4 })
     var favoriteAddGroupRequest by remember { mutableStateOf(0) }
@@ -545,8 +573,7 @@ private fun RootScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(backdrop)
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
                 .then(
                     if (flowing) {
                         Modifier.glassBarBackdrop()
@@ -557,9 +584,9 @@ private fun RootScaffold(
                     },
                 ),
         ) {
-            val contentPadding = remember(topBarHeight, bottomBarHeight) {
+            val contentPadding = remember(bottomBarHeight) {
                 PaddingValues(
-                    top = topBarHeight,
+                    top = 0.dp,
                     bottom = bottomBarHeight + 24.dp,
                 )
             }
@@ -581,6 +608,7 @@ CompositionLocalProvider(
                 when (page) {
                 0 -> HomeScreen(
                     input = input,
+                    onOpenSearch = onOpenSearch,
                     onInputChange = onInputChange,
                     outerPadding = contentPadding,
                     onOpenGroup = onOpenGroup,
@@ -592,6 +620,7 @@ CompositionLocalProvider(
                 1 -> ToolsScreen(
                     outerPadding = contentPadding,
                     onOpenTool = onOpenTool,
+                    onOpenSearch = onOpenSearch,
                 )
                 2 -> FavoriteScreen(
                     favorites = favorites,
@@ -599,11 +628,13 @@ CompositionLocalProvider(
                     addGroupRequest = favoriteAddGroupRequest,
                     onCopy = onCopy,
                     onOpen = onOpenItem,
+                    onAddGroup = { favoriteAddGroupRequest++ },
                 )
                 else -> GlassBackdropHost {
                     SettingsScreen(
                         settings = settings,
                         onBack = {},
+                        onOpenAppearance = onOpenAppearance,
                         onCopyText = onCopyText,
                         onOpenUrl = onOpenUrl,
                         onOpenPrivacy = onOpenPrivacy,
@@ -613,7 +644,8 @@ CompositionLocalProvider(
                         checkingUpdate = checkingUpdate,
                         onCheckUpdate = onCheckUpdate,
                         onOpenDownload = onOpenDownload,
-                        showTopBar = false,
+                        showTopBar = true,
+                        showBack = false,
                         outerPadding = contentPadding,
                     )
                 }
@@ -623,45 +655,7 @@ CompositionLocalProvider(
 
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
-        ) {
-            val pageTitle = when (tabState.selectedPage) {
-                0 -> tr("转换")
-                1 -> tr("工具")
-                2 -> tr("收藏")
-                else -> tr("设置")
-            }
-            GlassTopAppBar(
-                title = pageTitle,
-                backdrop = backdrop,
-                progressiveBlur = true,
-                expandable = true,
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    when (tabState.selectedPage) {
-                        2 -> GlassIconButton(onClick = { favoriteAddGroupRequest++ }) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Add.toImageVector(),
-                                contentDescription = tr("添加分组"),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                        3 -> Unit
-                        else -> GlassIconButton(onClick = onOpenSearch) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.Search.toImageVector(),
-                                contentDescription = tr("搜索"),
-                                tint = MiuixTheme.colorScheme.onSurface,
-                            )
-                        }
-                    }
-                },
-            )
-        }
+
 
         val bottomBarSink = remember { Animatable(0f) }
         LaunchedEffect(atRoot) {
@@ -717,8 +711,9 @@ if (floatingBarStyle == 1) {
                         ),
                         selectedIndex = tabState.selectedPage,
                         onSelected = { tabState.animateToPage(it) },
-                        backdrop = backdrop,
+                        backdrop = barBackdrop,
                         tabsCount = 4,
+                        isBlurEnabled = LocalEnableBlur.current && isRuntimeShaderSupported(),
                     ) { activateTab ->
                         LiquidBarItem(0, tabState.selectedPage, activateTab, MiuixIcons.Symbol.ConvertFile.toImageVector(), tr("转换"))
                         LiquidBarItem(1, tabState.selectedPage, activateTab, MiuixIcons.Symbol.Tune.toImageVector(), tr("工具"))
@@ -731,18 +726,26 @@ if (floatingBarStyle == 1) {
 
                 val barTint = MiuixTheme.colorScheme.surface
                 Box(
-                    modifier = Modifier.textureBlur(
-                        backdrop = backdrop,
-                        shape = RectangleShape,
-                        blurRadius = 25f,
-                        colors = BlurColors(
-                            blendColors = listOf(
-                                BlendColorEntry(color = barTint.copy(alpha = 0.62f)),
+                    modifier = if (LocalEnableBlur.current && isRuntimeShaderSupported()) {
+                        Modifier.textureBlur(
+                            backdrop = barBackdrop,
+                            shape = RectangleShape,
+                            blurRadius = 25f,
+                            colors = BlurColors(
+                                blendColors = listOf(
+                                    BlendColorEntry(color = barTint.copy(alpha = 0.62f)),
+                                ),
                             ),
-                        ),
-                    ),
+                        )
+                    } else {
+                        Modifier.background(barTint)
+                    },
                 ) {
-                    NavigationBar(color = Color.Transparent) {
+                    NavigationBar(
+                        modifier = Modifier.padding(bottom = 12.dp),
+                        color = Color.Transparent,
+                        defaultWindowInsetsPadding = false,
+                    ) {
                     NavigationBarItem(
                         selected = tabState.selectedPage == 0,
                         onClick = { tabState.animateToPage(0) },

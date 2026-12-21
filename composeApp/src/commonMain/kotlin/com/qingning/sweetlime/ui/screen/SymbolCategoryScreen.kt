@@ -67,6 +67,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 private val chipWidthCache = HashMap<String, androidx.compose.ui.unit.Dp>()
 
@@ -112,7 +113,7 @@ fun SymbolCategoryScreen(
     val availableWidth = screenWidth - 24.dp
     val perRow = (((availableWidth + 8.dp) / (chipWidth + 8.dp)).toInt()).coerceIn(2, 8)
     val symbolRows = remember(category.symbols, perRow) { category.symbols.chunked(perRow) }
-    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val pageBackdrop = rememberBlurBackdrop()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     var topBarHeight by remember {
@@ -141,7 +142,7 @@ fun SymbolCategoryScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .layerBackdrop(pageBackdrop)
+                    .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
                     .pageBackdropLayer(),
             ) {
             if (showSpinner) {

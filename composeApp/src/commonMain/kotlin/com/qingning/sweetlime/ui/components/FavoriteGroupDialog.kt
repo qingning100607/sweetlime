@@ -81,7 +81,6 @@ fun FavoriteGroupDialog(
         title = tr("收藏到分组"),
         show = targetKey != null,
         onDismissRequest = onDismiss,
-        blurred = false,
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             if (favorites.groups.isNotEmpty()) {

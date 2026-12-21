@@ -30,6 +30,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 internal fun DupCheckToolScreen(onCopyText: (String, String) -> Unit) {
@@ -41,7 +42,7 @@ internal fun DupCheckToolScreen(onCopyText: (String, String) -> Unit) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .overScrollVertical()
+            .overScrollVertical().toolNestedScroll()
 ,
         contentPadding = PaddingValues(bottom = 24.dp),
     ) {

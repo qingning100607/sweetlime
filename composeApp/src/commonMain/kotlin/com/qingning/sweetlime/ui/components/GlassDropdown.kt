@@ -49,6 +49,7 @@ import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.WindowNavigationEventScope
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
 
 val LocalGlassBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
@@ -100,8 +101,13 @@ fun GlassListPopup(
                     show = show,
                     onDismissRequest = onDismissRequest,
                     anchorBounds = anchorBounds,
-                    backdrop = backdrop,
+                    backdrop = if (LocalFlowingBackground.current) null else backdrop,
                     sizing = GlassPopupSizing(maxHeight = maxHeight),
+                    visuals = if (LocalFlowingBackground.current) {
+                        GlassPopupDefaults.visuals(containerColor = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 1f), alpha = 1f)
+                    } else {
+                        GlassPopupDefaults.visuals()
+                    },
                     modifier = modifier,
                     content = content,
                 )

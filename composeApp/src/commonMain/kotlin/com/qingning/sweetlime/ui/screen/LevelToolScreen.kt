@@ -35,6 +35,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import kotlin.math.abs
 import kotlin.math.round
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 private const val LEVEL_MAX_DEG = 15f
 
@@ -65,7 +66,7 @@ internal fun LevelToolScreen() {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .overScrollVertical()
+            .overScrollVertical().toolNestedScroll()
 ,
         contentPadding = PaddingValues(bottom = 24.dp, start = 16.dp, end = 16.dp),
     ) {

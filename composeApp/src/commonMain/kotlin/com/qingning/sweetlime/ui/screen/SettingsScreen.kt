@@ -94,11 +94,14 @@ import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 @Composable
 fun SettingsScreen(
     settings: SweetLimeSettings,
     onBack: () -> Unit,
+    onOpenAppearance: () -> Unit = {},
     onCopyText: (String, String) -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenPrivacy: () -> Unit,
@@ -114,6 +117,7 @@ fun SettingsScreen(
 
     onOpenDownload: () -> Unit = {},
     showTopBar: Boolean = true,
+    showBack: Boolean = true,
     outerPadding: PaddingValues = PaddingValues(),
     modifier: Modifier = Modifier,
 ) {
@@ -122,7 +126,7 @@ fun SettingsScreen(
 
     val density = LocalDensity.current
 
-    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val pageBackdrop = rememberBlurBackdrop()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     val flowing = LocalFlowingBackground.current
@@ -147,12 +151,14 @@ fun SettingsScreen(
                         scrollBehavior = scrollBehavior,
                         isContentScrolled = listState.canScrollBackward,
                         navigationIcon = {
-                            GlassIconButton(onClick = onBack) {
-                                Icon(
-                                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
-                                    contentDescription = tr("返回"),
-                                    tint = MiuixTheme.colorScheme.onBackground,
-                                )
+                            if (showBack) {
+                                GlassIconButton(onClick = onBack) {
+                                    Icon(
+                                        imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                                        contentDescription = tr("返回"),
+                                        tint = MiuixTheme.colorScheme.onBackground,
+                                    )
+                                }
                             }
                         },
                     )
@@ -165,7 +171,7 @@ fun SettingsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(pageBackdrop)
+                .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
                 .pageBackdropLayer(),
         ) {
             LazyColumn(
@@ -202,89 +208,11 @@ fun SettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
-                SwitchPreference(
-                    title = tr("动态取色"),
-                    summary = tr("跟随壁纸生成配色（Monet）"),
-                    checked = settings.monet,
-                    onCheckedChange = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        settings.monet = it
-                    },
+                ArrowPreference(
+                    title = tr("外观"),
+                    summary = tr("主题、模糊、底栏与动画"),
+                    onClick = onOpenAppearance,
                     startAction = { RowStartIcon(MiuixIcons.Symbol.Theme.toImageVector()) },
-                )
-                OpaqueDropdownPopupTheme {
-                    Os4DropdownPreference(
-                        title = tr("主题模式"),
-                        items = listOf(tr("跟随系统"), tr("浅色"), tr("深色")),
-                        selectedIndex = settings.themeMode.coerceIn(ThemeMode.SYSTEM, ThemeMode.DARK),
-                        startAction = { RowStartIcon(MiuixIcons.Symbol.Hide.toImageVector()) },
-                        onSelectedIndexChange = { index ->
-                            settings.themeMode = when (index) {
-                                1 -> ThemeMode.LIGHT
-                                2 -> ThemeMode.DARK
-                                else -> ThemeMode.SYSTEM
-                            }
-                        },
-                    )
-                }
-                SwitchPreference(
-                    title = tr("悬浮底栏"),
-                    checked = settings.floatingBottomBar,
-                    onCheckedChange = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        settings.floatingBottomBar = it
-                    },
-                    startAction = { RowStartIcon(MiuixIcons.Symbol.Sidebar.toImageVector()) },
-                )
-                if (settings.floatingBottomBar) {
-                    OpaqueDropdownPopupTheme {
-                        Os4DropdownPreference(
-                            title = tr("底栏样式"),
-                            items = listOf(tr("液态玻璃"), "HyperOS4"),
-                            selectedIndex = settings.floatingBarStyle.coerceIn(0, 1),
-                            startAction = { RowStartIcon(MiuixIcons.Symbol.Sidebar.toImageVector()) },
-                            onSelectedIndexChange = { index -> settings.floatingBarStyle = index },
-                        )
-                    }
-                }
-
-
-                SwitchPreference(
-                    title = tr("流光背景"),
-                    checked = settings.flowingBackground,
-                    onCheckedChange = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        settings.flowingBackground = it
-                    },
-                    startAction = { RowStartIcon(MiuixIcons.Symbol.Layers.toImageVector()) },
-                )
-
-                OpaqueDropdownPopupTheme {
-                    Os4DropdownPreference(
-                        title = tr("流光风格"),
-                        items = listOf(tr("跟随系统"), "OS 2", "OS 3"),
-                        selectedIndex = settings.flowingStyle.coerceIn(HyperOsStyle.AUTO, HyperOsStyle.OS3),
-                        startAction = { RowStartIcon(MiuixIcons.Symbol.Image.toImageVector()) },
-                        enabled = settings.flowingBackground,
-                        titleColor = if (settings.flowingBackground) {
-                            BasicComponentDefaults.titleColor()
-                        } else {
-                            BasicComponentDefaults.titleColor(
-                                color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                            )
-                        },
-                        onSelectedIndexChange = { index -> settings.flowingStyle = index },
-                        )
-                }
-                SwitchPreference(
-                    title = tr("预测性返回动画"),
-                    checked = settings.predictiveBack,
-                    onCheckedChange = {
-                        haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
-                        settings.predictiveBack = it
-                        applyPredictiveBack(it)
-                    },
-                    startAction = { RowStartIcon(MiuixIcons.Symbol.Back.toImageVector()) },
                 )
             }
             SmallTitle(text = tr("语言"))

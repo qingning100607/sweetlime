@@ -31,6 +31,7 @@ import com.qingning.sweetlime.ui.components.TiltPressTextField
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 fun SearchScreen(
@@ -53,7 +54,7 @@ fun SearchScreen(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .overScrollVertical()
+                .overScrollVertical().toolNestedScroll()
 ,
             contentPadding = PaddingValues(top = topPadding + 8.dp, bottom = 48.dp),
         ) {

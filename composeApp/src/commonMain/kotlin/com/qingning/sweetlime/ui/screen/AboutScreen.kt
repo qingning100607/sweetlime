@@ -76,6 +76,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 private const val ICON_DETAIL_ALPHA = 0.45f
 private val HERO_TOP_PADDING = 96.dp
@@ -342,7 +343,7 @@ private fun AboutContent(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .overScrollVertical()
+                .overScrollVertical().toolNestedScroll()
                 .hyperScrollHaptic()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(bottom = 24.dp),

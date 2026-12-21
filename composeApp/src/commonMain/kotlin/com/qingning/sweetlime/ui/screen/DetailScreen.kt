@@ -79,6 +79,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 @Composable
 fun DetailScreen(
@@ -127,7 +128,7 @@ fun DetailScreen(
     var pickFavoriteGroup by remember { mutableStateOf(false) }
 
     val showSpinner = !contentReady || !minElapsed
-    val pageBackdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val pageBackdrop = rememberBlurBackdrop()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
     var topBarHeight by remember { mutableStateOf(0.dp) }
@@ -141,7 +142,7 @@ fun DetailScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(pageBackdrop)
+                .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
                 .pageBackdropLayer(),
         ) {
         if (showSpinner) {

@@ -23,21 +23,60 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.symbol.toImageVector
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
+import com.qingning.sweetlime.ui.effect.flowingPageBackground
+import com.qingning.sweetlime.ui.effect.pageBackdropLayer
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 @Composable
 fun ToolsScreen(
     outerPadding: PaddingValues,
     onOpenTool: (String) -> Unit,
+    onOpenSearch: () -> Unit = {},
 ) {
+    var topBarHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+    val pageBackdrop = rememberBlurBackdrop()
+    val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier)
+                .pageBackdropLayer(),
+        ) {
     LazyColumn(
         state = listState,
         modifier = Modifier
             .fillMaxSize()
-            .overScrollVertical()
+            .overScrollTopAppBar(scrollBehavior)
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
             .hyperScrollHaptic(),
         contentPadding = PaddingValues(
-            top = outerPadding.calculateTopPadding(),
+            top = topBarHeight,
             bottom = outerPadding.calculateBottomPadding(),
         ),
     ) {
@@ -77,6 +116,33 @@ fun ToolsScreen(
         }
 
     }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .onSizeChanged { topBarHeight = with(density) { it.height.toDp() } },
+        ) {
+            GlassTopAppBar(
+                title = tr("工具"),
+                backdrop = pageBackdrop,
+                progressiveBlur = true,
+                expandable = true,
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = listState.canScrollBackward,
+                actions = {
+                    GlassIconButton(onClick = onOpenSearch) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                            contentDescription = tr("搜索"),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
 }
 
 private val TOOL_SECTIONS: List<Pair<String, List<String>>> = listOf(

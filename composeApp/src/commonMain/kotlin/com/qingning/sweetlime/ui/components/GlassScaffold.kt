@@ -28,6 +28,10 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Back
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import com.qingning.sweetlime.ui.screen.LocalToolScrollBehavior
+import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 @Composable
 fun GlassTopBarScaffold(
@@ -39,7 +43,8 @@ fun GlassTopBarScaffold(
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val backdrop = rememberBlurBackdrop()
+    val scrollBehavior = MiuixScrollBehavior()
     val tint = MiuixTheme.colorScheme.surface
     Box(
         modifier = modifier
@@ -49,10 +54,12 @@ fun GlassTopBarScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(backdrop)
+                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
                 .pageBackdropLayer(),
         ) {
-            content(topBarHeight)
+            CompositionLocalProvider(LocalToolScrollBehavior provides scrollBehavior) {
+                content(topBarHeight)
+            }
         }
         Box(
             modifier = Modifier
@@ -65,6 +72,8 @@ fun GlassTopBarScaffold(
                 backdrop = backdrop,
                 progressiveBlur = true,
                 expandable = true,
+                scrollBehavior = scrollBehavior,
+                isContentScrolled = scrollBehavior.state.collapsedFraction > 0.01f,
                 navigationIcon = {
                     GlassIconButton(onClick = onBack) {
                         Icon(

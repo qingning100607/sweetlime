@@ -198,8 +198,6 @@ actual fun createKeyValueStore(): KeyValueStore {
 }
 
 actual fun applyPredictiveBack(enabled: Boolean) {
-    SweetLimeApplication.setEnableOnBackInvokedCallback(AppContext.app().applicationInfo, enabled)
-    AppContext.activity?.recreate()
 }
 
 @Composable

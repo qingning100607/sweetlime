@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 val SPRING_SLACK: Dp = 48.dp
 
@@ -40,7 +41,7 @@ fun SpringColumn(
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
-                .overScrollVertical()
+                .overScrollVertical().toolNestedScroll()
 ,
             contentPadding = contentPadding,
         ) {
