@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.SearchEngine
 import com.qingning.sweetlime.core.SearchHit
+import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.components.GlassTopBarScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -35,9 +36,12 @@ import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 fun SearchScreen(
+    scope: Int = 0,
+    favorites: FavoritesStore? = null,
     onBack: () -> Unit,
     onOpenStyle: (styleId: String, input: String) -> Unit,
     onOpenGroup: (groupId: String) -> Unit,
+    onOpenFavoriteGroup: (String) -> Unit = {},
     onOpenSymbols: (index: Int) -> Unit,
     onOpenTool: (String) -> Unit,
     onCopyText: (String, String) -> Unit,
@@ -46,7 +50,22 @@ fun SearchScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim()
 
-    val hits = remember(q) { SearchEngine.search(q, q) }
+    val favKeys = favorites?.let { store -> store.keys.filter { store.groupOf(it) in store.groups }.toList() }.orEmpty()
+    val favGroups = favorites?.groups?.toList().orEmpty()
+    val hits: List<SearchHit> = remember(q, scope, favKeys, favGroups) {
+        when (scope) {
+            SearchScope.STYLE -> SearchEngine.searchStyles(q)
+            SearchScope.TOOL -> SearchEngine.searchTools(q)
+            SearchScope.FAVORITE -> SearchEngine.searchFavorites(q, favKeys, favGroups)
+            else -> SearchEngine.search(q, q)
+        }
+    }
+    val hint = when (scope) {
+        SearchScope.STYLE -> tr("搜索样式")
+        SearchScope.TOOL -> tr("搜索工具")
+        SearchScope.FAVORITE -> tr("搜索收藏")
+        else -> tr("输入文字，同时搜索样式 / 符号")
+    }
 
     GlassTopBarScaffold(title = tr("搜索"), onBack = onBack, modifier = modifier) { topPadding ->
         val listState = rememberLazyListState()
@@ -62,7 +81,7 @@ fun SearchScreen(
                 TiltPressTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = tr("输入文字，同时搜索样式 / 符号"),
+                    label = hint,
                     maxLines = 3,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -108,13 +127,17 @@ fun SearchScreen(
                         for (i in sectionStart until sectionEnd) {
                             val hit = hits[i]
 
-                            val style = hit as? SearchHit.Style
                             SearchRow(
                                 hit = hit,
                                 onOpenStyle = {
-                                    style?.let { onOpenStyle(it.transform.id, q) }
+                                    when (hit) {
+                                        is SearchHit.Style -> onOpenStyle(hit.transform.id, q)
+                                        is SearchHit.Favorite -> onOpenStyle(hit.styleId, hit.input)
+                                        else -> Unit
+                                    }
                                 },
                                 onOpenGroup = onOpenGroup,
+                                onOpenFavoriteGroup = onOpenFavoriteGroup,
                                 onOpenSymbols = onOpenSymbols,
                                 onOpenTool = onOpenTool,
                                 onCopyText = onCopyText,
@@ -137,6 +160,8 @@ private fun SearchHit.sectionLabel(): String = when (this) {
     is SearchHit.Symbol -> tr("符号")
     is SearchHit.SymbolCategory -> tr("符号分类")
     is SearchHit.Tool -> tr("工具")
+    is SearchHit.Favorite -> tr("收藏")
+    is SearchHit.FavoriteGroup -> tr("分组")
 }
 
 @Composable
@@ -144,6 +169,7 @@ private fun SearchRow(
     hit: SearchHit,
     onOpenStyle: () -> Unit,
     onOpenGroup: (String) -> Unit,
+    onOpenFavoriteGroup: (String) -> Unit,
     onOpenSymbols: (Int) -> Unit,
     onOpenTool: (String) -> Unit,
     onCopyText: (String, String) -> Unit,
@@ -214,6 +240,30 @@ private fun SearchRow(
             },
         )
 
+        is SearchHit.FavoriteGroup -> BasicComponent(
+            title = hit.title,
+            summary = hit.summary,
+            onClick = { onOpenFavoriteGroup(hit.group) },
+            endActions = {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+            },
+        )
+        is SearchHit.Favorite -> BasicComponent(
+            title = hit.title,
+            summary = hit.summary,
+            onClick = onOpenStyle,
+            endActions = {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                )
+            },
+        )
         is SearchHit.Hanzi -> BasicComponent(
             title = hit.title,
             summary = hit.summary,
@@ -245,4 +295,11 @@ private fun HintCard(text: String) {
             modifier = Modifier.padding(16.dp),
         )
     }
+}
+
+object SearchScope {
+    const val ALL = 0
+    const val STYLE = 1
+    const val TOOL = 2
+    const val FAVORITE = 3
 }

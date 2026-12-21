@@ -14,15 +14,40 @@ class FavoritesStore(private val store: KeyValueStore) {
     private val _groupOf = mutableStateMapOf<String, String>()
 
     private val _collapsed: SnapshotStateList<String> = mutableStateListOf()
-
+    private val _order: SnapshotStateList<String> = mutableStateListOf()
     val keys: List<String> get() = _keys
-
+    val groupOrder: List<String> get() = _order
     init {
         _keys.addAll(load())
         _groups.addAll(loadGroups())
         _groupOf.putAll(loadGroupMap())
         _collapsed.addAll(loadCollapsed())
         prune()
+        syncOrder(loadOrder())
+    }
+    private fun syncOrder(stored: List<String>) {
+        _order.clear()
+        stored.forEach { if (_groups.contains(it) && !_order.contains(it)) _order.add(it) }
+        _groups.forEach { if (!_order.contains(it)) _order.add(it) }
+        persistOrder()
+    }
+    fun moveGroupTo(name: String, index: Int) {
+        val from = _order.indexOf(name)
+        if (from < 0) return
+        val to = index.coerceIn(0, _order.lastIndex)
+        if (to == from) return
+        _order.removeAt(from)
+        _order.add(to, name)
+        persistOrder()
+    }
+    fun moveGroup(name: String, offset: Int) {
+        val from = _order.indexOf(name)
+        if (from < 0) return
+        val to = (from + offset).coerceIn(0, _order.lastIndex)
+        if (to == from) return
+        _order.removeAt(from)
+        _order.add(to, name)
+        persistOrder()
     }
 
     private fun prune() {
@@ -43,12 +68,37 @@ class FavoritesStore(private val store: KeyValueStore) {
         val value = name.trim()
         if (value.isEmpty() || _groups.contains(value)) return false
         _groups.add(value)
+        _order.add(value)
         persistGroups()
+        persistOrder()
         return true
     }
 
+    fun renameGroup(old: String, new: String): Boolean {
+        val value = new.trim()
+        if (value == old) return true
+        if (value.isEmpty() || _groups.contains(value)) return false
+        val index = _groups.indexOf(old)
+        if (index < 0) return false
+        _groups[index] = value
+        val orderIndex = _order.indexOf(old)
+        if (orderIndex >= 0) _order[orderIndex] = value
+        _groupOf.keys.toList().forEach { key ->
+            if (_groupOf[key] == old) _groupOf[key] = value
+        }
+        val token = encodeGroup(old)
+        val collapsedIndex = _collapsed.indexOf(token)
+        if (collapsedIndex >= 0) _collapsed[collapsedIndex] = encodeGroup(value)
+        persistGroups()
+        persistOrder()
+        persistGroupMap()
+        persistCollapsed()
+        return true
+    }
     fun removeGroup(name: String) {
         if (!_groups.remove(name)) return
+        _order.remove(name)
+        persistOrder()
         val affected = _groupOf.entries.filter { it.value == name }.map { it.key }
         affected.forEach { _groupOf.remove(it) }
         if (affected.any { _keys.remove(it) }) persist()
@@ -115,6 +165,11 @@ class FavoritesStore(private val store: KeyValueStore) {
     private fun persistGroups() {
         store.putString(KEY_GROUPS, _groups.joinToString(SEP))
     }
+    private fun persistOrder() {
+        store.putString(KEY_ORDER, _order.joinToString(SEP))
+    }
+    private fun loadOrder(): List<String> =
+        store.getString(KEY_ORDER, "").split(SEP).filter { it.isNotEmpty() }
 
     private fun persistCollapsed() {
         store.putString(KEY_COLLAPSED, _collapsed.joinToString(SEP))
@@ -172,6 +227,7 @@ class FavoritesStore(private val store: KeyValueStore) {
         const val KEY_GROUP_MAP = "favorite_group_map"
 
         const val KEY_COLLAPSED = "favorite_collapsed"
+        const val KEY_ORDER = "favorite_group_order"
 
         const val UNNAMED_TOKEN = "\u0004"
 

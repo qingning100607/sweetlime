@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -45,6 +47,17 @@ import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.core.listPreview
 import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.data.FavoritesStore
+import com.qingning.sweetlime.data.SweetLimeSettings
+import com.qingning.sweetlime.ui.components.GlassDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import com.qingning.sweetlime.ui.effect.rememberHyperHapticFeedback
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -62,6 +75,7 @@ import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Copy
 import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Sort1
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -85,11 +99,13 @@ private const val FAVORITE_COMPUTE_YIELD_MS = 2L
 @Composable
 fun FavoriteScreen(
     favorites: FavoritesStore,
+    settings: SweetLimeSettings,
     outerPadding: PaddingValues,
     addGroupRequest: Int = 0,
     onCopy: (TransformItem) -> Unit,
     onOpen: (TransformItem) -> Unit,
     onAddGroup: () -> Unit = {},
+    onOpenSearch: () -> Unit = {},
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
@@ -102,13 +118,28 @@ fun FavoriteScreen(
     var groupError by remember { mutableStateOf("") }
     var pendingRemove by remember { mutableStateOf<String?>(null) }
     var pendingGroup by remember { mutableStateOf<String?>(null) }
+    var pendingGroupTitle by remember { mutableStateOf("") }
+    var pendingDelete by remember { mutableStateOf<String?>(null) }
+    var renameTarget by remember { mutableStateOf<String?>(null) }
+    var pendingRename by remember { mutableStateOf<String?>(null) }
+    var renameName by remember { mutableStateOf("") }
+    var renameError by remember { mutableStateOf("") }
+    var sortMenuOpen by remember { mutableStateOf(false) }
+    val sortAnchor = rememberGlassPopupAnchor()
     val loadedRows = remember(AppLocale.current) {
         mutableStateMapOf<String, TransformItem>()
     }
+    val sortMode = settings.favoriteSort
+    val sortDesc = settings.favoriteSortDesc
     val byGroup = favoriteKeys.groupBy { favorites.groupOf(it) }
-    val sections: List<Pair<String, List<String>>> = buildList {
-        favorites.groups.sortedWith(String.CASE_INSENSITIVE_ORDER)
-            .forEach { group -> add(group to byGroup[group].orEmpty()) }
+    val orderedGroups = when (sortMode) {
+        0 -> favorites.groups.sortedWith(String.CASE_INSENSITIVE_ORDER)
+        1 -> favorites.groups
+        else -> favorites.groupOrder
+    }
+    val displayGroups = if (sortDesc) orderedGroups.reversed() else orderedGroups
+    val sections: List<Pair<String, List<String>>> = displayGroups.map { group ->
+        group to byGroup[group].orEmpty()
     }
     val visibleCount = sections.sumOf { it.second.size }
 
@@ -220,6 +251,7 @@ fun FavoriteScreen(
                                             {
                                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                 pendingGroup = group
+                                                pendingGroupTitle = group
                                             }
                                         },
                                     ),
@@ -245,7 +277,7 @@ fun FavoriteScreen(
                                 Column(modifier = Modifier.fillMaxWidth()) {
                                     if (list.isEmpty()) {
                                         Text(
-                                            text = tr("这个分组还没有收藏，长按分组名可删除"),
+                                            text = tr("此分组暂无收藏，长按可进行删除等操作"),
                                             style = MiuixTheme.textStyles.body2,
                                             color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                                             modifier = Modifier.padding(16.dp),
@@ -286,6 +318,26 @@ fun FavoriteScreen(
                 scrollBehavior = scrollBehavior,
                 isContentScrolled = listState.canScrollBackward,
                 actions = {
+                    GlassIconButton(onClick = onOpenSearch) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Search.toImageVector(),
+                            contentDescription = tr("搜索"),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    GlassIconButton(
+                        onClick = { sortMenuOpen = true },
+                        modifier = Modifier.glassPopupAnchor(sortAnchor, GlassTopAppBarDefaults.ButtonSize / 2, floating = true),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
+                            contentDescription = tr("排序"),
+                            tint = MiuixTheme.colorScheme.onBackground,
+                            modifier = Modifier.glassPopupAnchorContent(sortAnchor),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
                     GlassIconButton(onClick = onAddGroup) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Add.toImageVector(),
@@ -293,6 +345,57 @@ fun FavoriteScreen(
                             tint = MiuixTheme.colorScheme.onBackground,
                         )
                     }
+                },
+            )
+        }
+        GlassTransformPopup(
+            show = sortMenuOpen,
+            onDismissRequest = { sortMenuOpen = false },
+            anchor = sortAnchor,
+            backdrop = pageBackdrop,
+            anchorContent = {
+                Icon(
+                    imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
+                    contentDescription = null,
+                    tint = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(28.dp),
+                )
+            },
+        ) {
+            GlassPopupItem(
+                text = tr("按标题"),
+                selected = settings.favoriteSort == 0,
+                onClick = {
+                    settings.favoriteSort = 0
+                    sortMenuOpen = false
+                },
+            )
+            GlassPopupItem(
+                text = tr("按时间"),
+                selected = settings.favoriteSort == 1,
+                onClick = {
+                    settings.favoriteSort = 1
+                    sortMenuOpen = false
+                },
+            )
+            GlassPopupItem(
+                text = tr("自定义"),
+                selected = settings.favoriteSort == 2,
+                onClick = {
+                    settings.favoriteSort = 2
+                    sortMenuOpen = false
+                },
+            )
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                thickness = 1.dp,
+            )
+            GlassPopupItem(
+                text = tr("倒序"),
+                selected = settings.favoriteSortDesc,
+                onClick = {
+                    settings.favoriteSortDesc = !settings.favoriteSortDesc
+                    sortMenuOpen = false
                 },
             )
         }
@@ -314,14 +417,132 @@ fun FavoriteScreen(
     )
 
     ConfirmDialog(
-        show = pendingGroup != null,
+        show = pendingDelete != null,
         title = tr("删除分组"),
-        message = trf("删除分组「{}」后，组内的收藏也会一起删除。", pendingGroup.orEmpty()),
+        message = trf("删除分组「{}」后，组内的收藏也会一起删除。", pendingDelete.orEmpty()),
         onConfirm = {
-            pendingGroup?.let { group -> favorites.removeGroup(group) }
-            pendingGroup = null
+            pendingDelete?.let { group -> favorites.removeGroup(group) }
+            pendingDelete = null
         },
+        onDismissRequest = { pendingDelete = null },
+    )
+
+    GlassDialog(
+        show = pendingGroup != null,
+        title = if (pendingGroupTitle.isEmpty()) tr("未分组") else pendingGroupTitle,
         onDismissRequest = { pendingGroup = null },
+        onDismissFinished = {
+            val target = pendingRename
+            pendingRename = null
+            if (!target.isNullOrEmpty()) {
+                renameTarget = target
+                renameName = target
+                renameError = ""
+            }
+        },
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            BasicComponent(
+                title = tr("置顶"),
+                onClick = {
+                    val target = pendingGroup
+                    pendingGroup = null
+                    if (!target.isNullOrEmpty()) {
+                        settings.favoriteSort = 2
+                        favorites.moveGroupTo(target, if (settings.favoriteSortDesc) favorites.groupOrder.lastIndex else 0)
+                    }
+                },
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            )
+            BasicComponent(
+                title = tr("置底"),
+                onClick = {
+                    val target = pendingGroup
+                    pendingGroup = null
+                    if (!target.isNullOrEmpty()) {
+                        settings.favoriteSort = 2
+                        favorites.moveGroupTo(target, if (settings.favoriteSortDesc) 0 else favorites.groupOrder.lastIndex)
+                    }
+                },
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            )
+            BasicComponent(
+                title = tr("上移"),
+                onClick = {
+                    val target = pendingGroup
+                    pendingGroup = null
+                    if (!target.isNullOrEmpty()) {
+                        settings.favoriteSort = 2
+                        favorites.moveGroup(target, if (settings.favoriteSortDesc) 1 else -1)
+                    }
+                },
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            )
+            BasicComponent(
+                title = tr("下移"),
+                onClick = {
+                    val target = pendingGroup
+                    pendingGroup = null
+                    if (!target.isNullOrEmpty()) {
+                        settings.favoriteSort = 2
+                        favorites.moveGroup(target, if (settings.favoriteSortDesc) -1 else 1)
+                    }
+                },
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            )
+            BasicComponent(
+                title = tr("重命名分组"),
+                onClick = {
+                    val target = pendingGroup
+                    pendingGroup = null
+                    if (!target.isNullOrEmpty()) {
+                        pendingRename = target
+                    }
+                },
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            )
+            BasicComponent(
+                title = tr("删除分组"),
+                onClick = {
+                    pendingDelete = pendingGroup
+                    pendingGroup = null
+                },
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
+            )
+            Row(modifier = Modifier.padding(top = 12.dp)) {
+                TextButton(
+                    text = tr("取消"),
+                    onClick = { pendingGroup = null },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    TextInputDialog(
+        show = renameTarget != null,
+        title = tr("重命名分组"),
+        value = renameName,
+        onValueChange = {
+            renameName = it
+            renameError = ""
+        },
+        label = tr("分组名称"),
+        confirmText = tr("保存"),
+        onConfirm = {
+            val target = renameTarget.orEmpty()
+            val name = renameName.trim()
+            renameError = when {
+                name.isEmpty() -> tr("分组名称不能为空")
+                name != target && favorites.groups.any { it.equals(name, ignoreCase = true) } ->
+                    trf("已有同名分组「{}」", name)
+                favorites.renameGroup(target, name) -> ""
+                else -> tr("分组名称不能为空")
+            }
+            if (renameError.isEmpty()) renameTarget = null
+        },
+        onDismissRequest = { renameTarget = null },
+        errorText = renameError,
     )
 
     TextInputDialog(

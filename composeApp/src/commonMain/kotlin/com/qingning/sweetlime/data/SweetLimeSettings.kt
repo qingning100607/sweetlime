@@ -33,6 +33,8 @@ class SweetLimeSettings(private val store: KeyValueStore) {
     private var paletteStyleState by mutableStateOf(store.getString(KEY_PALETTE_STYLE, "TonalSpot"))
     private var colorSpecState by mutableStateOf(store.getString(KEY_COLOR_SPEC, "Spec2025"))
     private var pureBlackState by mutableStateOf(store.getBoolean(KEY_PURE_BLACK, false))
+    private var favoriteSortState by mutableStateOf(store.getInt(KEY_FAVORITE_SORT, 1))
+    private var favoriteSortDescState by mutableStateOf(store.getBoolean(KEY_FAVORITE_SORT_DESC, false))
 
     private var languageState by mutableStateOf(store.getString(KEY_LANGUAGE, AppLanguage.AUTO_CODE))
 
@@ -121,6 +123,20 @@ class SweetLimeSettings(private val store: KeyValueStore) {
             store.putBoolean(KEY_PURE_BLACK, value)
         }
 
+    var favoriteSort: Int
+        get() = favoriteSortState
+        set(value) {
+            favoriteSortState = value
+            store.putInt(KEY_FAVORITE_SORT, value)
+        }
+
+    var favoriteSortDesc: Boolean
+        get() = favoriteSortDescState
+        set(value) {
+            favoriteSortDescState = value
+            store.putBoolean(KEY_FAVORITE_SORT_DESC, value)
+        }
+
     var flowingStyle: Int
         get() = flowingStyleState
         set(value) {
@@ -158,5 +174,7 @@ class SweetLimeSettings(private val store: KeyValueStore) {
         const val KEY_PALETTE_STYLE = "palette_style"
         const val KEY_COLOR_SPEC = "color_spec"
         const val KEY_PURE_BLACK = "pure_black"
+        const val KEY_FAVORITE_SORT = "favorite_sort"
+        const val KEY_FAVORITE_SORT_DESC = "favorite_sort_desc"
     }
 }

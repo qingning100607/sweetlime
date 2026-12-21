@@ -116,6 +116,7 @@ fun GroupScreen(
                 val out = ArrayList<PreviewEntry?>(styles.size)
                 styles.forEachIndexed { index, transform ->
                     val item = TransformItem.of(transform, input)
+                        ?: if (input.isBlank()) TransformItem(transform.id, transform.title, "", "") else null
                     out.add(if (item == null) null else PreviewEntry(item, item.output.listPreview()))
                     if (index % COMPUTE_CHUNK == COMPUTE_CHUNK - 1) delay(COMPUTE_YIELD_MS)
                 }
@@ -125,7 +126,7 @@ fun GroupScreen(
             withFrameNanos { }
             rows = computed
         }
-        if (input.isBlank() || styles.isEmpty()) {
+        if (styles.isEmpty()) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -134,7 +135,7 @@ fun GroupScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
                 Text(
-                    text = tr("先在主页输入文字，再进来看这个分类的效果。"),
+                    text = tr("这个分类还没有样式。"),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
                     modifier = Modifier.padding(16.dp),
@@ -207,7 +208,7 @@ fun GroupScreen(
                     ) {
                         BasicComponent(
                             title = item.styleTitle,
-                            summary = entry.preview,
+                            summary = entry.preview.ifBlank { null },
                             onClick = { onOpenItem(item) },
                             endActions = {
                                 IconButton(onClick = { onCopy(item) }) {

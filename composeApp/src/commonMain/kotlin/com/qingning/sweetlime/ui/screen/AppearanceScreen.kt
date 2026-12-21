@@ -142,34 +142,28 @@ fun AppearanceScreen(
                                 tr("樱花"),
                             )
                             val colorValues = listOf(0) + KeyColorOptions
-                            OpaqueDropdownPopupTheme {
-                                Os4DropdownPreference(
-                                    title = tr("强调色"),
-                                    items = colorItems,
-                                    selectedIndex = colorValues.indexOf(settings.keyColor).takeIf { it >= 0 } ?: 0,
-                                    onSelectedIndexChange = { index -> settings.keyColor = colorValues[index] },
-                                )
-                            }
+                            Os4DropdownPreference(
+                                title = tr("强调色"),
+                                items = colorItems,
+                                selectedIndex = colorValues.indexOf(settings.keyColor).takeIf { it >= 0 } ?: 0,
+                                onSelectedIndexChange = { index -> settings.keyColor = colorValues[index] },
+                            )
                             val styles = ThemePaletteStyle.entries
                             val style = paletteStyleOf(settings.paletteStyle)
-                            OpaqueDropdownPopupTheme {
-                                Os4DropdownPreference(
-                                    title = tr("色彩风格"),
-                                    items = styles.map { it.name },
-                                    selectedIndex = styles.indexOf(style).coerceAtLeast(0),
-                                    onSelectedIndexChange = { index -> settings.paletteStyle = styles[index].name },
-                                )
-                            }
+                            Os4DropdownPreference(
+                                title = tr("色彩风格"),
+                                items = styles.map { it.name },
+                                selectedIndex = styles.indexOf(style).coerceAtLeast(0),
+                                onSelectedIndexChange = { index -> settings.paletteStyle = styles[index].name },
+                            )
                             val specs = listOf("Spec2021", "Spec2025")
-                            OpaqueDropdownPopupTheme {
-                                Os4DropdownPreference(
-                                    title = tr("色彩标准"),
-                                    items = specs,
-                                    selectedIndex = specs.indexOf(settings.colorSpec).coerceAtLeast(0),
-                                    enabled = style != ThemePaletteStyle.Cmf,
-                                    onSelectedIndexChange = { index -> settings.colorSpec = specs[index] },
-                                )
-                            }
+                            Os4DropdownPreference(
+                                title = tr("色彩标准"),
+                                items = specs,
+                                selectedIndex = specs.indexOf(settings.colorSpec).coerceAtLeast(0),
+                                enabled = style != ThemePaletteStyle.Cmf,
+                                onSelectedIndexChange = { index -> settings.colorSpec = specs[index] },
+                            )
                             SwitchPreference(
                                 title = tr("纯黑背景"),
                                 summary = tr("深色模式下使用纯黑背景"),

@@ -18,7 +18,7 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import com.qingning.sweetlime.ui.components.GlassDialog
 
 @Composable
 fun UpdateNotesDialog(
@@ -27,11 +27,11 @@ fun UpdateNotesDialog(
     onDismiss: () -> Unit,
     onOpenDownload: () -> Unit,
 ) {
-    WindowDialog(
+    GlassDialog(
         show = true,
         title = tr("更新日志"),
         onDismissRequest = onDismiss,
-        content = {
+    ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = notes?.takeIf { it.isNotBlank() } ?: tr("这一版没有写更新说明，点下面的按钮去 GitHub 看。"),
@@ -60,6 +60,5 @@ fun UpdateNotesDialog(
                     )
                 }
             }
-        },
-    )
+    }
 }

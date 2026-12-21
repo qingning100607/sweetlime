@@ -50,9 +50,57 @@ sealed interface SearchHit {
         override val title: String,
         override val summary: String,
     ) : SearchHit
+    data class Favorite(
+        val styleId: String,
+        val input: String,
+        override val title: String,
+        override val summary: String,
+    ) : SearchHit
+    data class FavoriteGroup(
+        val group: String,
+        override val title: String,
+        override val summary: String,
+    ) : SearchHit
 }
 
 object SearchEngine {
+    fun searchStyles(query: String, limit: Int = 120): List<SearchHit> =
+        search(query, query, limit).filter { it is SearchHit.Style || it is SearchHit.StyleCategory }
+    fun searchTools(query: String, limit: Int = 120): List<SearchHit> =
+        search(query, query, limit).filter {
+            it is SearchHit.Tool || it is SearchHit.SymbolCategory || it is SearchHit.Symbol || it is SearchHit.Hanzi
+        }
+    fun searchFavorites(
+        query: String,
+        keys: List<String>,
+        groups: List<String>,
+        limit: Int = 120,
+    ): List<SearchHit> {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return emptyList()
+        val out = ArrayList<SearchHit>()
+        groups.forEach { group ->
+            if (group.lowercase().contains(q)) {
+                out.add(SearchHit.FavoriteGroup(group, group, tr("收藏分组")))
+            }
+        }
+        for (key in keys) {
+            if (out.size >= limit) break
+            val (styleId, input) = TransformItem.fromKey(key) ?: continue
+            val style = TransformRegistry.byId(styleId) ?: continue
+            val output = style.transform(input)
+            val title = style.title
+            if (title.lowercase().contains(q) || input.lowercase().contains(q)) {
+                val preview = if (input == output) {
+                    output.listPreview()
+                } else {
+                    input.listPreview(30) + " → " + output.listPreview(60)
+                }
+                out.add(SearchHit.Favorite(styleId, input, title, preview))
+            }
+        }
+        return out
+    }
 
     private const val MAX_STYLES = 60
 
