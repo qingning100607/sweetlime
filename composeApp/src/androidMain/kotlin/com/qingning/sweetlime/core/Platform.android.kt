@@ -437,6 +437,56 @@ actual suspend fun writeZipBackPickedFile(
     }
 }
 
+private class CreateTextDocument : ActivityResultContract<String, Uri?>() {
+
+    override fun createIntent(context: Context, input: String): Intent {
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        intent.type = "text/plain"
+        intent.putExtra(Intent.EXTRA_TITLE, input)
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        return intent
+    }
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? {
+        if (resultCode != Activity.RESULT_OK) return null
+        return intent?.data
+    }
+}
+
+@Composable
+actual fun rememberTextSaver(onResult: (Boolean?) -> Unit): (fileName: String, text: String) -> Unit {
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(CreateTextDocument()) { uri ->
+        if (uri == null) {
+            onResult(null)
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                writePending(uri)
+            }
+            onResult(ok)
+        }
+    }
+    return remember(launcher) {
+        { fileName, text ->
+            pendingText = text
+            launcher.launch(fileName)
+        }
+    }
+}
+
+private var pendingText: String = ""
+
+private fun writePending(uri: Uri): Boolean {
+    val text = pendingText
+    pendingText = ""
+    return writeWithRollback(uri) { output -> output.write(text.encodeToByteArray()) }
+}
+
+actual fun nowMillis(): Long = System.currentTimeMillis()
+
 private const val TILT_FILTER = 0.15f
 
 @Composable

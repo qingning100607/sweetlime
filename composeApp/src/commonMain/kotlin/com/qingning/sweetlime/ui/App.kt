@@ -341,6 +341,7 @@ fun SweetLimeApp() {
                         checkingUpdate = checkingUpdate,
                         onCheckUpdate = { checkUpdate() },
                         onOpenDownload = { openUpdateDownload() },
+                        favorites = favorites,
                     )
                     }
 

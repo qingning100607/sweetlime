@@ -3,6 +3,7 @@ package com.qingning.sweetlime.data
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import com.qingning.sweetlime.core.FavoritesBackupData
 import com.qingning.sweetlime.core.KeyValueStore
 
 class FavoritesStore(private val store: KeyValueStore) {
@@ -114,8 +115,42 @@ class FavoritesStore(private val store: KeyValueStore) {
         if (!_collapsed.remove(token)) _collapsed.add(token)
         persistCollapsed()
     }
-
     fun groupOf(key: String): String = _groupOf[key].orEmpty()
+
+    fun backupData(): FavoritesBackupData {
+        val names = _groups.toSet()
+        val visibleKeys = _keys.filter { _groupOf[it] in names }
+        return FavoritesBackupData(
+            keys = visibleKeys,
+            groups = _groups.toList(),
+            groupOrder = _order.toList(),
+            groupOf = _groupOf.filter { it.key in visibleKeys && it.value in names },
+            collapsed = _collapsed.toList(),
+        )
+    }
+
+    fun restore(data: FavoritesBackupData) {
+        _keys.clear()
+        _keys.addAll(data.keys.distinct())
+        _groups.clear()
+        _groups.addAll(data.groups.distinct())
+        _order.clear()
+        data.groupOrder.distinct().forEach { if (_groups.contains(it) && !_order.contains(it)) _order.add(it) }
+        _groups.forEach { if (!_order.contains(it)) _order.add(it) }
+        _groupOf.clear()
+        val names = _groups.toSet()
+        data.groupOf.forEach { (key, group) ->
+            if (group in names && _keys.contains(key)) _groupOf[key] = group
+        }
+        _collapsed.clear()
+        _collapsed.addAll(data.collapsed.distinct())
+        persist()
+        persistGroups()
+        persistOrder()
+        persistGroupMap()
+        persistCollapsed()
+    }
+
 
     fun moveTo(key: String, group: String) {
         if (group.isEmpty()) {

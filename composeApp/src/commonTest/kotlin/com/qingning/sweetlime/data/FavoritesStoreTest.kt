@@ -117,6 +117,77 @@ class FavoritesStoreTest {
     }
 
     @Test
+    fun backupRoundTripRestoresEverything() {
+        val store = FakeStore()
+        val favorites = FavoritesStore(store)
+        favorites.addGroup("甲")
+        favorites.addGroup("乙")
+        val first = favKey("latin_bold", "苹果")
+        val second = favKey("latin_italic", "香蕉")
+        favorites.toggle(first)
+        favorites.toggle(second)
+        favorites.moveTo(first, "甲")
+        favorites.moveTo(second, "乙")
+        favorites.toggleCollapsed("甲")
+        favorites.moveGroupTo("乙", 0)
+
+        val backup = favorites.backupData()
+
+        val otherStore = FakeStore()
+        val other = FavoritesStore(otherStore)
+        other.addGroup("旧")
+        other.toggle(favKey("latin_bold", "旧的"))
+        other.restore(backup)
+
+        assertEquals(favorites.keys.toList(), other.keys.toList())
+        assertEquals(favorites.groups.toList(), other.groups.toList())
+        assertEquals(favorites.groupOrder.toList(), other.groupOrder.toList())
+        assertEquals("甲", other.groupOf(first))
+        assertEquals("乙", other.groupOf(second))
+        assertTrue(other.isCollapsed("甲"))
+
+        val reopened = FavoritesStore(otherStore)
+        assertEquals(favorites.keys.toList(), reopened.keys.toList())
+        assertEquals(favorites.groups.toList(), reopened.groups.toList())
+        assertEquals("甲", reopened.groupOf(first))
+        assertTrue(reopened.isCollapsed("甲"))
+    }
+
+    @Test
+    fun backupSkipsKeysWithoutGroup() {
+        val store = FakeStore()
+        val favorites = FavoritesStore(store)
+        favorites.addGroup("甲")
+        val visible = favKey("latin_bold", "苹果")
+        val orphan = favKey("latin_italic", "香蕉")
+        favorites.toggle(visible)
+        favorites.toggle(orphan)
+        favorites.moveTo(visible, "甲")
+
+        val data = favorites.backupData()
+        assertEquals(listOf(visible), data.keys)
+        assertEquals(mapOf(visible to "甲"), data.groupOf)
+    }
+
+    @Test
+    fun restoreDropsUnknownGroups() {
+        val store = FakeStore()
+        val favorites = FavoritesStore(store)
+        val key = favKey("latin_bold", "苹果")
+        favorites.restore(
+            com.qingning.sweetlime.core.FavoritesBackupData(
+                keys = listOf(key),
+                groups = emptyList(),
+                groupOrder = emptyList(),
+                groupOf = mapOf(key to "不存在的分组"),
+                collapsed = emptyList(),
+            ),
+        )
+        assertEquals(listOf(key), favorites.keys.toList())
+        assertEquals("", favorites.groupOf(key))
+    }
+
+    @Test
     fun containsRequiresGroup() {
         val store = FakeStore()
         val favorites = FavoritesStore(store)

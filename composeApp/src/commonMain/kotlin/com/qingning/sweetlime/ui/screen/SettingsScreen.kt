@@ -9,15 +9,18 @@ import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.ui.effect.flowingPageBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,23 +31,36 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.APP_VERSION
+import com.qingning.sweetlime.core.FavoritesBackup
+import com.qingning.sweetlime.core.FavoritesBackupData
+import com.qingning.sweetlime.core.decodeTextBytes
+import com.qingning.sweetlime.core.nowMillis
+import com.qingning.sweetlime.core.rememberFilePicker
+import com.qingning.sweetlime.core.rememberTextSaver
+import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.core.rememberLanguageIcon
 import com.qingning.sweetlime.core.UpdateChecker
+import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.data.SweetLimeSettings
 import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
 import com.qingning.sweetlime.core.i18n.AppLanguage
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.ui.components.TiltPressCard
 import com.qingning.sweetlime.ui.components.OpaqueDropdownPopupTheme
 import com.qingning.sweetlime.ui.components.Os4SpinnerPreference
+import top.yukonga.miuix.kmp.icon.symbol.Backup
 import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
 import top.yukonga.miuix.kmp.icon.symbol.Help
+import top.yukonga.miuix.kmp.icon.symbol.Import
 import top.yukonga.miuix.kmp.icon.symbol.Info
 import top.yukonga.miuix.kmp.icon.symbol.Lock
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
@@ -68,6 +84,8 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import com.qingning.sweetlime.ui.components.GlassDialog
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -91,10 +109,38 @@ fun SettingsScreen(
     showTopBar: Boolean = true,
     showBack: Boolean = true,
     outerPadding: PaddingValues = PaddingValues(),
+    favorites: FavoritesStore? = null,
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
     var topBarHeight by remember { mutableStateOf(0.dp) }
+    var pendingBackup by remember { mutableStateOf<FavoritesBackupData?>(null) }
+    var showRestoreDialog by remember { mutableStateOf(false) }
+    var backupBusy by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+    val textSaver = rememberTextSaver { ok ->
+        backupBusy = false
+        when (ok) {
+            null -> Unit
+            true -> showToast(tr("备份成功"))
+            false -> showToast(tr("备份失败，请重试"))
+        }
+    }
+    val importPicker = rememberFilePicker { picked ->
+        if (picked == null) {
+            backupBusy = false
+            return@rememberFilePicker
+        }
+        val text = decodeTextBytes(picked.bytes)
+        val data = FavoritesBackup.decode(text)
+        backupBusy = false
+        if (data == null) {
+            showToast(tr("导入失败：文件格式不对"))
+        } else {
+            pendingBackup = data
+            showRestoreDialog = true
+        }
+    }
 
     val density = LocalDensity.current
 
@@ -226,6 +272,51 @@ fun SettingsScreen(
                 )
             }
 
+            SmallTitle(text = tr("备份与恢复"))
+            TiltPressCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                BasicComponent(
+                    title = tr("备份"),
+                    summary = tr("备份收藏数据"),
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Backup.toImageVector()) },
+                    onClick = {
+                        val store = favorites
+                        if (store == null || backupBusy) return@BasicComponent
+                        backupBusy = true
+                        val text = FavoritesBackup.encode(store.backupData())
+                        val name = "SweetLime-favorites-" + backupStamp() + ".txt"
+                        textSaver(name, text)
+                    },
+                    endActions = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            contentDescription = tr("备份"),
+                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    },
+                )
+                BasicComponent(
+                    title = tr("导入"),
+                    summary = tr("导入收藏数据"),
+                    startAction = { RowStartIcon(MiuixIcons.Symbol.Import.toImageVector()) },
+                    onClick = {
+                        if (backupBusy) return@BasicComponent
+                        backupBusy = true
+                        importPicker()
+                    },
+                    endActions = {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            contentDescription = tr("导入"),
+                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        )
+                    },
+                )
+            }
+
             SmallTitle(text = tr("更新与协议"))
             TiltPressCard(
                 modifier = Modifier
@@ -296,6 +387,94 @@ fun SettingsScreen(
         }
         }
 
+        val pending = pendingBackup
+        if (showRestoreDialog && pending != null) {
+            RestoreConfirmDialog(
+                itemCount = pending.keys.size,
+                groupCount = pending.groups.size,
+                onConfirm = {
+                    showRestoreDialog = false
+                    pendingBackup = null
+                    val store = favorites
+                    if (store == null) {
+                        showToast(tr("导入失败：文件格式不对"))
+                    } else {
+                        store.restore(pending)
+                        showToast(trf("已导入 {} 条收藏", pending.keys.size))
+                    }
+                },
+                onDismissRequest = {
+                    showRestoreDialog = false
+                    pendingBackup = null
+                },
+            )
+        }
+    }
+}
+
+private fun backupStamp(): String {
+    val millis = nowMillis() + 8 * 3600 * 1000L
+    val total = millis / 1000L
+    val seconds = total % 60L
+    val minutes = (total / 60L) % 60L
+    val hours = (total / 3600L) % 24L
+    val days = total / 86400L
+    var year = 1970
+    var remaining = days
+    while (true) {
+        val length = if (isLeapYear(year)) 366L else 365L
+        if (remaining < length) break
+        remaining -= length
+        year++
+    }
+    val monthLengths = intArrayOf(31, if (isLeapYear(year)) 29 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    var month = 0
+    while (month < 12 && remaining >= monthLengths[month]) {
+        remaining -= monthLengths[month]
+        month++
+    }
+    val day = remaining + 1
+    fun pad(value: Long): String = if (value < 10L) "0$value" else "$value"
+    return "" + year + pad((month + 1).toLong()) + pad(day) + "-" + pad(hours) + pad(minutes) + pad(seconds)
+}
+
+private fun isLeapYear(year: Int): Boolean =
+    (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
+
+@Composable
+private fun RestoreConfirmDialog(
+    itemCount: Int,
+    groupCount: Int,
+    onConfirm: () -> Unit,
+    onDismissRequest: () -> Unit,
+) {
+    GlassDialog(
+        show = true,
+        title = tr("导入收藏数据"),
+        onDismissRequest = onDismissRequest,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = trf("将导入 {} 条收藏、{} 个分组，并覆盖当前的全部收藏。", itemCount, groupCount),
+                style = MiuixTheme.textStyles.body2,
+                color = MiuixTheme.colorScheme.onSurfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(modifier = Modifier.padding(top = 12.dp)) {
+                TextButton(
+                    text = tr("取消"),
+                    onClick = onDismissRequest,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(20.dp))
+                TextButton(
+                    text = tr("导入"),
+                    onClick = onConfirm,
+                    colors = ButtonDefaults.textButtonColorsPrimary(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
     }
 }
 

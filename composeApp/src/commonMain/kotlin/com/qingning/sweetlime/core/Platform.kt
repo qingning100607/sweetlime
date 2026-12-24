@@ -99,6 +99,11 @@ expect suspend fun downloadToDownloads(
 
 expect fun encodeTextToBytes(text: String, charsetName: String): ByteArray
 
+@Composable
+expect fun rememberTextSaver(onResult: (Boolean?) -> Unit): (fileName: String, text: String) -> Unit
+
+expect fun nowMillis(): Long
+
 data class Tilt(val x: Float, val y: Float)
 
 @Composable

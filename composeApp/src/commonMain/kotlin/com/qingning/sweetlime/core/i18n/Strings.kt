@@ -553,6 +553,16 @@ internal val EN: Map<String, String> = mapOf(
     "音乐符号" to "Music symbols",
     "骰子符号" to "Dice symbols",
     "底栏样式" to "Bar style",
+    "备份与恢复" to "Backup & restore",
+    "备份" to "Back up",
+    "备份收藏数据" to "Back up favorites",
+    "导入收藏数据" to "Import favorites",
+    "备份成功" to "Backup saved",
+    "备份失败，请重试" to "Backup failed, try again",
+    "导入失败：文件格式不对" to "Import failed: wrong file format",
+    "已导入 {} 条收藏" to "Imported {} favorites",
+    "将导入 {} 条收藏、{} 个分组，并覆盖当前的全部收藏。" to "This imports {} favorites and {} groups and replaces all current favorites.",
+    "导入" to "Import",
 )
 
 internal val TW: Map<String, String> = mapOf(
@@ -1108,6 +1118,16 @@ internal val TW: Map<String, String> = mapOf(
     "数字符号" to "數字符號",
     "字母符号" to "字母符號",
     "底栏样式" to "底欄樣式",
+    "备份与恢复" to "備份與復原",
+    "备份" to "備份",
+    "备份收藏数据" to "備份收藏資料",
+    "导入收藏数据" to "匯入收藏資料",
+    "备份成功" to "備份成功",
+    "备份失败，请重试" to "備份失敗，請重試",
+    "导入失败：文件格式不对" to "匯入失敗：檔案格式不對",
+    "已导入 {} 条收藏" to "已匯入 {} 條收藏",
+    "将导入 {} 条收藏、{} 个分组，并覆盖当前的全部收藏。" to "將匯入 {} 條收藏、{} 個分組，並覆蓋目前的全部收藏。",
+    "导入" to "匯入",
 )
 
 private fun table(lang: AppLanguage): Map<String, String>? = when (lang) {

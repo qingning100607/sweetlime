@@ -243,6 +243,7 @@ CompositionLocalProvider(
                         showTopBar = true,
                         showBack = false,
                         outerPadding = contentPadding,
+                        favorites = favorites,
                     )
                 }
             }

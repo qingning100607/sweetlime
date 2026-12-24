@@ -28,10 +28,14 @@ import com.qingning.sweetlime.ui.theme.colorSpecOf
 import com.qingning.sweetlime.ui.theme.paletteStyleOf
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.SystemPersonalization
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.squircle.squircleBorder
 import top.yukonga.miuix.kmp.squircle.squircleClip
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -99,6 +103,13 @@ fun FollowSystemSetting(
         checked = themeMode == ThemeMode.SYSTEM,
         onCheckedChange = { follow ->
             onChange(if (follow) ThemeMode.SYSTEM else if (isDark) ThemeMode.DARK else ThemeMode.LIGHT)
+        },
+        startAction = {
+            Icon(
+                imageVector = MiuixIcons.Symbol.SystemPersonalization.toImageVector(),
+                contentDescription = null,
+                tint = MiuixTheme.colorScheme.onBackground,
+            )
         },
     )
 }

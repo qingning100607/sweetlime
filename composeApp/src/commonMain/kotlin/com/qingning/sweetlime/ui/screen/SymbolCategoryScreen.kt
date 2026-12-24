@@ -43,8 +43,8 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -79,7 +79,6 @@ fun SymbolCategoryScreen(
     val measurer = rememberTextMeasurer()
     val chipTextStyle = MiuixTheme.textStyles.body1
     val glyphDensity = LocalDensity.current
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val chipWidth = remember(category, chipTextStyle, glyphDensity) {
         val key = category.title + "|" + glyphDensity.density + "|" + glyphDensity.fontScale + "|" + chipTextStyle.fontSize
         chipWidthCache.getOrPut(key) {
@@ -98,9 +97,6 @@ fun SymbolCategoryScreen(
         }
     }
 
-    val availableWidth = screenWidth - 24.dp
-    val perRow = (((availableWidth + 8.dp) / (chipWidth + 8.dp)).toInt()).coerceIn(2, 8)
-    val symbolRows = remember(category.symbols, perRow) { category.symbols.chunked(perRow) }
     val pageBackdrop = rememberBlurBackdrop()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
@@ -162,6 +158,11 @@ fun SymbolCategoryScreen(
                 animationSpec = tween(CONTENT_FADE_MS, easing = FastOutSlowInEasing),
                 label = "symbolContentAlpha",
             )
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val availableWidth = maxWidth - 32.dp
+            val perRow = (((availableWidth + 8.dp) / (chipWidth + 8.dp)).toInt()).coerceIn(2, 8)
+            val chipSlot = (availableWidth - 8.dp * (perRow - 1)) / perRow
+            val symbolRows = remember(category.symbols, perRow) { category.symbols.chunked(perRow) }
             LazyColumn(
             state = listState,
             modifier = Modifier
@@ -196,13 +197,14 @@ fun SymbolCategoryScreen(
                         SymbolChip(
                             symbol = symbol,
                             onClick = { onCopyText(symbol, category.title) },
-                            width = chipWidth,
+                            modifier = Modifier.width(chipSlot),
                         )
                     }
                 }
             }
             item { Spacer(modifier = Modifier.height(48.dp)) }
         }
+            }
             }
             }
 
@@ -238,11 +240,9 @@ fun SymbolCategoryScreen(
 }
 
 @Composable
-private fun SymbolChip(symbol: String, onClick: () -> Unit, width: androidx.compose.ui.unit.Dp) {
+private fun SymbolChip(symbol: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
-
-            .width(width)
+        modifier = modifier
             .height(44.dp)
             .clip(SymbolChipShape)
             .background(MiuixTheme.colorScheme.surfaceContainerHigh)
