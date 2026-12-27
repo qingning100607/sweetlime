@@ -113,7 +113,7 @@ fun FavoriteScreen(
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val pageBackdrop = rememberBlurBackdrop()
+    val pageBackdrop = rememberBlurBackdrop(transparent = true)
     val scrollBehavior = MiuixScrollBehavior()
 
     var showAddGroup by remember { mutableStateOf(false) }

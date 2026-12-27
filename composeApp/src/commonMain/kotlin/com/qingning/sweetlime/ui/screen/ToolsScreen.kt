@@ -48,7 +48,7 @@ fun ToolsScreen(
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val pageBackdrop = rememberBlurBackdrop()
+    val pageBackdrop = rememberBlurBackdrop(transparent = true)
     val scrollBehavior = MiuixScrollBehavior()
     val listState = rememberLazyListState()
     Box(modifier = Modifier.fillMaxSize()) {
