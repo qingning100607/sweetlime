@@ -21,10 +21,10 @@ object ContentDupCheck {
         return sb.toString()
     }
 
-    fun compare(base: String, target: String): Result {
+    fun compare(base: String, target: String, checkActive: () -> Unit = {}): Result {
         val a = normalize(base).take(MAX_LEN)
         val b = normalize(target).take(MAX_LEN)
-        val common = lcsLength(a, b)
+        val common = lcsLength(a, b, checkActive)
         val total = a.length + b.length
         val percent = if (total == 0) 0 else (common * 200 + total / 2) / total
         return Result(
@@ -35,16 +35,19 @@ object ContentDupCheck {
         )
     }
 
-    private fun lcsLength(a: String, b: String): Int {
+    private fun lcsLength(a: String, b: String, checkActive: () -> Unit): Int {
         if (a.isEmpty() || b.isEmpty()) return 0
-        val prev = IntArray(b.length + 1)
-        val cur = IntArray(b.length + 1)
+        var prev = IntArray(b.length + 1)
+        var cur = IntArray(b.length + 1)
         for (i in 1..a.length) {
+            checkActive()
             val ca = a[i - 1]
             for (j in 1..b.length) {
                 cur[j] = if (ca == b[j - 1]) prev[j - 1] + 1 else maxOf(prev[j], cur[j - 1])
             }
-            prev.indices.forEach { prev[it] = cur[it] }
+            val swap = prev
+            prev = cur
+            cur = swap
         }
         return prev[b.length]
     }

@@ -39,7 +39,7 @@ import com.qingning.sweetlime.core.tools.hanziToChai
 import com.qingning.sweetlime.core.tools.hanziToPinyin
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text

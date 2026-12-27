@@ -44,7 +44,7 @@ import com.qingning.sweetlime.ui.theme.KeyColorOptions
 import com.qingning.sweetlime.ui.theme.paletteStyleOf
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
@@ -65,6 +65,7 @@ import top.yukonga.miuix.kmp.utils.overScrollVertical
 
 @Composable
 fun AppearanceScreen(
+    onImage: () -> Unit,
     settings: SweetLimeSettings,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -82,7 +83,8 @@ fun AppearanceScreen(
     val blurEnabled = if (entered) settings.blurEnabled else true
     val floatingBottomBar = if (entered) settings.floatingBottomBar else true
     val predictiveBack = if (entered) settings.predictiveBack else true
-    val flowingBackground = entered && settings.flowingBackground
+    val hasPicture = com.qingning.sweetlime.ui.effect.LocalHasPicture.current
+    val flowingBackground = entered && settings.flowingBackground && !hasPicture
     val pageScale = if (entered) settings.pageScale else 1f
     GlassTopBarScaffold(title = tr("外观"), onBack = onBack, modifier = modifier) { topPadding ->
         LazyColumn(
@@ -234,8 +236,25 @@ fun AppearanceScreen(
             }
             item(key = "appearance_background") {
                 AppearanceGroup(tr("背景")) {
+                    val picture = com.qingning.sweetlime.ui.effect.LocalPagePicture.current
+                    SwitchPreference(
+                        title = tr("自定义背景图"),
+                        checked = hasPicture,
+                        enabled = picture != null && !picture.busy,
+                        onCheckedChange = { checked ->
+                            haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            if (checked && picture?.bitmap == null) onImage() else picture?.enable(checked)
+                        },
+                        startAction = { RowStartIcon(MiuixIcons.Symbol.Image.toImageVector()) },
+                    )
+                    ArrowPreference(
+                        title = tr("背景图设置"),
+                        startAction = { RowStartIcon(MiuixIcons.Symbol.Image.toImageVector()) },
+                        onClick = onImage,
+                    )
                     SwitchPreference(
                         title = tr("流光背景"),
+                        enabled = !hasPicture,
                         checked = flowingBackground,
                         onCheckedChange = {
                             haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
@@ -276,7 +295,7 @@ fun AppearanceScreen(
 }
 
 @Composable
-private fun AppearanceGroup(
+internal fun AppearanceGroup(
     title: String,
     content: @Composable ColumnScope.() -> Unit,
 ) {

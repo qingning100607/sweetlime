@@ -81,4 +81,15 @@ class SweetLimeSettingsTest {
             ints[key] = value
         }
     }
+    @Test
+    fun reverseIsIndependentAfterUpgradeAndReload() {
+        val store = RecordingStore()
+        store.putBoolean("favorite_sort_desc", true)
+        val s = SweetLimeSettings(store)
+        assertTrue(s.favoriteSortDesc)
+        s.favoriteSort = 4
+        assertFalse(SweetLimeSettings(store).favoriteSortDesc)
+        s.favoriteSort = 1
+        assertTrue(SweetLimeSettings(store).favoriteSortDesc)
+    }
 }

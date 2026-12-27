@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalDensity
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.core.i18n.tr
-import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.ui.effect.flowingPageBackground
 import androidx.compose.foundation.layout.Box
@@ -47,7 +46,7 @@ import com.qingning.sweetlime.core.TransformItem
 import com.qingning.sweetlime.core.TransformRegistry
 import com.qingning.sweetlime.data.FavoritesStore
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -166,10 +165,8 @@ fun GroupScreen(
 
         var contentVisible by remember(group, input) { mutableStateOf(false) }
         LaunchedEffect(group, input, prepared) {
-            if (prepared != null) {
-                withFrameNanos { }
-                contentVisible = true
-            }
+            withFrameNanos { }
+            contentVisible = true
         }
         val contentAlpha by animateFloatAsState(
             targetValue = if (contentVisible) 1f else 0f,
@@ -221,7 +218,6 @@ fun GroupScreen(
                                 IconButton(onClick = {
                                     if (favorites.contains(item.key)) {
                                         onToggleFavorite(item)
-                                        showToast(tr("已取消收藏"))
                                     } else {
                                         favoriteTarget = item
                                     }

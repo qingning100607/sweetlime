@@ -37,4 +37,22 @@ class ContentDupCheckTest {
         assertEquals(0, ContentDupCheck.compare("", "").similarityPercent)
         assertEquals(0, ContentDupCheck.compare("只有一边", "").similarityPercent)
     }
+    @Test
+    fun fullLengthAndCutoff() {
+        val a = "a".repeat(1000) + "b".repeat(1000)
+        val b = "b".repeat(1000) + "a".repeat(1000)
+        val r = ContentDupCheck.compare(a + b, b + a)
+        kotlin.test.assertEquals(1000, r.commonChars)
+        kotlin.test.assertEquals(50, r.similarityPercent)
+    }
+    @Test
+    fun stopsWhenCancelled() {
+        var rows = 0
+        kotlin.test.assertFailsWith<kotlin.coroutines.cancellation.CancellationException> {
+            ContentDupCheck.compare("a".repeat(2000), "b".repeat(2000)) {
+                if (++rows == 3) throw kotlin.coroutines.cancellation.CancellationException("cancel")
+            }
+        }
+        assertEquals(3, rows)
+    }
 }

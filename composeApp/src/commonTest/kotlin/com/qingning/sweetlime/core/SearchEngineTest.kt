@@ -56,4 +56,30 @@ class SearchEngineTest {
     fun respectsLimit() {
         assertTrue(SearchEngine.search(symbol, "", limit = 5).size <= 5)
     }
+    @Test
+    fun scopedSearchLimitsAfterSelectingScope() {
+        val styles = SearchEngine.searchStyles(hua, 1)
+        assertTrue(styles.single() is SearchHit.Style || styles.single() is SearchHit.StyleCategory)
+        assertTrue(SearchEngine.searchTools(hua, 1).single() is SearchHit.Hanzi)
+        assertTrue(SearchEngine.searchTools(hua).none { it is SearchHit.Style || it is SearchHit.StyleCategory })
+    }
+    @Test
+    fun largeFavoriteSearchFindsLastAndLimitsMatches() {
+        val style = TransformRegistry.all.first()
+        val keys = List(10000) { style.id + TransformItem.SEPARATOR + "sample-$it" }
+        val last = SearchEngine.searchFavorites("sample-9999", keys, emptyList())
+        assertTrue((last.single() as SearchHit.Favorite).input == "sample-9999")
+        assertTrue(SearchEngine.searchFavorites("sample-", keys, emptyList()).size == 120)
+        assertTrue(SearchEngine.searchFavorites("absent-query-98765", keys, emptyList()).isEmpty())
+    }
+    @Test
+    fun cancelledSearchStopsScanning() {
+        var scanned = 0
+        kotlin.test.assertFailsWith<kotlin.coroutines.cancellation.CancellationException> {
+            SearchEngine.searchFavorites("missing", List(10000) { it.toString() }, emptyList()) {
+                if (++scanned == 10) throw kotlin.coroutines.cancellation.CancellationException("cancel")
+            }
+        }
+        assertTrue(scanned == 10)
+    }
 }

@@ -16,8 +16,8 @@ val signingProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
-val appVersionName = "2.9.99"
-val appVersionCode = 2999
+val appVersionName = "3.0.1"
+val appVersionCode = 3001
 
 run {
     val appInfo = file("src/commonMain/kotlin/com/qingning/sweetlime/core/AppInfo.kt")

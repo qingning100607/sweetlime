@@ -31,8 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import java.io.ByteArrayInputStream
-import java.util.zip.ZipInputStream
 import java.io.File
 import java.io.OutputStream
 import java.io.InputStream
@@ -52,8 +50,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlin.math.atan2
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 @Composable
 actual fun rememberLimeLogo(): Painter = painterResource(R.drawable.lime)
 @Composable
@@ -66,6 +62,12 @@ actual fun showToast(text: String) {
     }
 }
 
+internal actual fun nameComparator(): Comparator<String> {
+    val collator = java.text.Collator.getInstance(java.util.Locale.CHINA).apply {
+        strength = java.text.Collator.SECONDARY
+    }
+    return Comparator { a, b -> collator.compare(a, b) }
+}
 actual fun copyToClipboard(text: String) {
     val manager = AppContext.get().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     manager.setPrimaryClip(ClipData.newPlainText("SweetLime", text))
@@ -172,6 +174,17 @@ private class AndroidKeyValueStore(
     override fun getStringSet(key: String): Set<String> =
         prefs.getStringSet(key, emptySet()) ?: emptySet()
 
+    override fun replaceStrings(values: Map<String, String>): Boolean {
+        val before = values.keys.associateWith { prefs.getString(it, null) }
+        fun save(entries: Map<String, String?>): Boolean {
+            val editor = prefs.edit()
+            entries.forEach { (key, value) -> editor.putString(key, value) }
+            return runCatching { editor.commit() }.getOrDefault(false)
+        }
+        if (save(values)) return true
+        save(before)
+        return false
+    }
     override fun putStringSet(key: String, values: Set<String>) {
         prefs.edit().putStringSet(key, values.toSet()).apply()
     }
@@ -200,11 +213,11 @@ actual fun applyPredictiveBack(enabled: Boolean) {
 }
 
 @Composable
-actual fun rememberFilePicker(onResult: (PickedFile?) -> Unit): () -> Unit {
+actual fun rememberFilePicker(onResult: (ByteArray?) -> Unit): () -> Unit {
     val context = AppContext.get()
     val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(
-        contract = OpenDocumentForWrite(),
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
         if (uri == null) {
             onResult(null)
@@ -217,8 +230,7 @@ actual fun rememberFilePicker(onResult: (PickedFile?) -> Unit): () -> Unit {
     return remember(launcher) { { launcher.launch(arrayOf("*/*")) } }
 }
 
-private fun readPickedFile(context: Context, uri: Uri): PickedFile? = try {
-    val name = queryDisplayName(context, uri) ?: tr("已导入文件")
+private fun readPickedFile(context: Context, uri: Uri): ByteArray? = try {
     val limit = MAX_PICK_MEGABYTES * 1024L * 1024L
     val declaredSize = querySize(context, uri)
     if (declaredSize != null && declaredSize > limit) {
@@ -228,12 +240,7 @@ private fun readPickedFile(context: Context, uri: Uri): PickedFile? = try {
         if (stream == null) {
             null
         } else {
-            val bytes = stream.use { it.readBytes() }
-            if (bytes.size > limit) {
-                null
-            } else {
-                PickedFile(name, bytes, uri.toString(), detectTextCharset(bytes))
-            }
+            stream.use { readPickedBytes(it, limit.toInt()) }
         }
     }
 } catch (t: Throwable) {
@@ -245,14 +252,6 @@ private fun querySize(context: Context, uri: Uri): Long? = runCatching {
         if (!cursor.moveToFirst()) return@use null
         val index = cursor.getColumnIndex(OpenableColumns.SIZE)
         if (index >= 0) cursor.getLong(index) else null
-    }
-}.getOrNull()
-
-private fun queryDisplayName(context: Context, uri: Uri): String? = runCatching {
-    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-        if (!cursor.moveToFirst()) return@use null
-        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-        if (index >= 0) cursor.getString(index) else null
     }
 }.getOrNull()
 
@@ -291,152 +290,37 @@ actual fun decodeTextBytes(bytes: ByteArray): String {
     return bytes.decodeToString()
 }
 
-actual fun detectTextCharset(bytes: ByteArray): String {
-    if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() &&
-        bytes[2] == 0xBF.toByte()
-    ) {
-        return "UTF-8-BOM"
-    }
-    if (bytes.size >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte()) {
-        return "UTF-16LE"
-    }
-    if (bytes.size >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte()) {
-        return "UTF-16BE"
-    }
-    if (strictUtf8(bytes) != null) return "UTF-8"
-    if (strictDecode(bytes, Charset.forName("GB18030")) != null) return "GB18030"
-    return "UTF-8"
+private fun writeWithRollback(uri: Uri, write: (OutputStream) -> Unit): Boolean {
+    val context = AppContext.get()
+    val resolver = context.contentResolver
+    return guardedWrite(context.cacheDir, { resolver.openInputStream(uri) },
+        { resolver.openOutputStream(uri, "rwt") }, write)
 }
-
-actual fun encodeTextToBytes(text: String, charsetName: String): ByteArray {
-    return runCatching {
-        when (charsetName) {
-            "UTF-8-BOM" -> byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) +
-                text.toByteArray(Charsets.UTF_8)
-
-            "UTF-16LE" -> byteArrayOf(0xFF.toByte(), 0xFE.toByte()) +
-                text.toByteArray(Charsets.UTF_16LE)
-
-            "UTF-16BE" -> byteArrayOf(0xFE.toByte(), 0xFF.toByte()) +
-                text.toByteArray(Charsets.UTF_16BE)
-
-            "GB18030" -> text.toByteArray(Charset.forName("GB18030"))
-            else -> text.toByteArray(Charsets.UTF_8)
-        }
-    }.getOrElse { text.encodeToByteArray() }
-}
-
-actual fun unzipEntries(bytes: ByteArray): List<ArchiveEntry>? {
-
-    val utf8 = readZipEntries(bytes, "UTF-8")
-    if (utf8 != null && utf8.none { it.path.contains('\uFFFD') }) return utf8
-    val legacy = readZipEntries(bytes, "GB18030")
-    return legacy ?: utf8
-}
-
-private fun readZipEntries(bytes: ByteArray, charsetName: String): List<ArchiveEntry>? = runCatching {
-    val charset = Charset.forName(charsetName)
-    val limit = MAX_UNZIP_MEGABYTES * 1024L * 1024L
-    val result = ArrayList<ArchiveEntry>()
-    var total = 0L
-    ZipInputStream(ByteArrayInputStream(bytes), charset).use { zip ->
-        val buffer = ByteArray(64 * 1024)
-        while (true) {
-            val entry = zip.nextEntry ?: break
-            if (result.size >= MAX_UNZIP_ENTRIES) return null
-            if (entry.isDirectory) {
-                result.add(ArchiveEntry(entry.name, true, ByteArray(0), charsetName))
-            } else {
-                val out = ByteArrayOutputStream()
-                while (true) {
-                    val read = zip.read(buffer)
-                    if (read <= 0) break
-                    total += read
-                    if (total > limit) return null
-                    out.write(buffer, 0, read)
-                }
-                val content = out.toByteArray()
-                result.add(
-                    ArchiveEntry(
-                        path = entry.name,
-                        isDirectory = false,
-                        bytes = content,
-                        charset = charsetName,
-                        contentCharset = detectTextCharset(content),
-                    ),
-                )
+internal fun guardedWrite(
+    directory: File,
+    source: () -> InputStream?,
+    target: () -> OutputStream?,
+    write: (OutputStream) -> Unit,
+): Boolean {
+    val backup = runCatching { File.createTempFile("sl-save-", ".tmp", directory) }.getOrNull() ?: return false
+    var keep = false
+    try {
+        val size = runCatching {
+            source()?.use { input -> backup.outputStream().use { input.copyTo(it) } }
+        }.getOrNull() ?: return false
+        if (size != backup.length()) return false
+        val stream = runCatching { target() }.getOrNull() ?: return false
+        if (runCatching { stream.use(write) }.isSuccess) return true
+        keep = !runCatching {
+            backup.inputStream().use { input ->
+                checkNotNull(target()).use { output -> check(input.copyTo(output) == size) }
             }
-            zip.closeEntry()
-        }
-    }
-    result
-}.getOrNull()
-
-private class OpenDocumentForWrite : ActivityResultContract<Array<String>, Uri?>() {
-
-    override fun createIntent(context: Context, input: Array<String>): Intent {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-        intent.addCategory(Intent.CATEGORY_OPENABLE)
-        intent.type = "*/*"
-        if (input.isNotEmpty()) intent.putExtra(Intent.EXTRA_MIME_TYPES, input)
-        intent.addFlags(
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
-        return intent
-    }
-
-    override fun parseResult(resultCode: Int, intent: Intent?): Uri? {
-        if (resultCode != Activity.RESULT_OK) return null
-        return intent?.data
+        }.isSuccess
+        return false
+    } finally {
+        if (!keep) backup.delete()
     }
 }
-
-private inline fun writeWithRollback(uri: Uri, write: (OutputStream) -> Unit): Boolean {
-    val resolver = AppContext.get().contentResolver
-    val backup = runCatching {
-        resolver.openInputStream(uri)?.use { it.readBytes() }
-    }.getOrNull()
-
-    val ok = runCatching {
-        val stream = resolver.openOutputStream(uri, "rwt") ?: return@runCatching false
-        stream.use { output ->
-            write(output)
-            output.flush()
-        }
-        true
-    }.getOrDefault(false)
-
-    if (ok) return true
-    if (backup != null) {
-        runCatching {
-            resolver.openOutputStream(uri, "rwt")?.use { it.write(backup) }
-        }
-    }
-    return false
-}
-
-actual suspend fun writeBackPickedFile(handle: String, bytes: ByteArray): Boolean =
-    withContext(Dispatchers.IO) {
-        writeWithRollback(Uri.parse(handle)) { output -> output.write(bytes) }
-    }
-
-actual suspend fun writeZipBackPickedFile(
-    handle: String,
-    entries: List<ArchiveEntry>,
-): Boolean = withContext(Dispatchers.IO) {
-
-    val charsetName = entries.firstOrNull { !it.charset.isNullOrEmpty() }?.charset ?: "UTF-8"
-    writeWithRollback(Uri.parse(handle)) { output ->
-        ZipOutputStream(output, Charset.forName(charsetName)).use { zip ->
-            for (entry in entries) {
-                zip.putNextEntry(ZipEntry(entry.path))
-                if (!entry.isDirectory) zip.write(entry.bytes)
-                zip.closeEntry()
-            }
-        }
-    }
-}
-
 private class CreateTextDocument : ActivityResultContract<String, Uri?>() {
 
     override fun createIntent(context: Context, input: String): Intent {
@@ -543,12 +427,16 @@ private fun charsetFromContentType(contentType: String?): String? {
     return value.takeIf { runCatching { Charset.forName(it) }.isSuccess }
 }
 
+internal fun readPickedBytes(input: InputStream, max: Int): ByteArray? {
+    val bytes = readLimited(input, max)
+    return if (bytes.size == max && input.read() != -1) null else bytes
+}
 private fun readLimited(input: InputStream, max: Int): ByteArray {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(16 * 1024)
     var total = 0
     while (true) {
-        val n = input.read(buffer)
+        val n = input.read(buffer, 0, minOf(buffer.size, max - total))
         if (n < 0) break
         if (total + n >= max) {
             out.write(buffer, 0, max - total)

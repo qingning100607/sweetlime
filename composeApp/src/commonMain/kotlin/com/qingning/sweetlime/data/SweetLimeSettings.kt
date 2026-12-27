@@ -34,7 +34,10 @@ class SweetLimeSettings(private val store: KeyValueStore) {
     private var colorSpecState by mutableStateOf(store.getString(KEY_COLOR_SPEC, "Spec2025"))
     private var pureBlackState by mutableStateOf(store.getBoolean(KEY_PURE_BLACK, false))
     private var favoriteSortState by mutableStateOf(store.getInt(KEY_FAVORITE_SORT, 1))
-    private var favoriteSortDescState by mutableStateOf(store.getBoolean(KEY_FAVORITE_SORT_DESC, false))
+    private val directions = androidx.compose.runtime.mutableStateMapOf<Int, Boolean>().apply {
+        for (mode in 0..4) put(mode, store.getBoolean("${KEY_FAVORITE_SORT_DESC}_$mode",
+            mode == favoriteSortState && store.getBoolean(KEY_FAVORITE_SORT_DESC, false)))
+    }
 
     private var languageState by mutableStateOf(store.getString(KEY_LANGUAGE, AppLanguage.AUTO_CODE))
 
@@ -126,15 +129,18 @@ class SweetLimeSettings(private val store: KeyValueStore) {
     var favoriteSort: Int
         get() = favoriteSortState
         set(value) {
+            if (value == favoriteSortState) return
+            store.putBoolean("${KEY_FAVORITE_SORT_DESC}_$favoriteSortState", favoriteSortDesc)
+            store.putBoolean("${KEY_FAVORITE_SORT_DESC}_$value", directions[value] == true)
             favoriteSortState = value
             store.putInt(KEY_FAVORITE_SORT, value)
         }
 
     var favoriteSortDesc: Boolean
-        get() = favoriteSortDescState
+        get() = directions[favoriteSort] == true
         set(value) {
-            favoriteSortDescState = value
-            store.putBoolean(KEY_FAVORITE_SORT_DESC, value)
+            directions[favoriteSort] = value
+            store.putBoolean("${KEY_FAVORITE_SORT_DESC}_$favoriteSort", value)
         }
 
     var flowingStyle: Int

@@ -9,7 +9,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.qingning.sweetlime.core.tools.UrlCodec
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 
 @Composable
 internal fun UrlToolScreen(onCopyText: (String, String) -> Unit) {

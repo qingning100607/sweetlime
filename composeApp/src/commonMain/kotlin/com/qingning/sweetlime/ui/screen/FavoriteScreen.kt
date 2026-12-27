@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,7 +20,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,7 +33,6 @@ import androidx.compose.foundation.layout.size
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.runtime.withFrameNanos
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.core.animateFloatAsState
@@ -45,22 +45,20 @@ import com.qingning.sweetlime.core.i18n.AppLocale
 import com.qingning.sweetlime.core.i18n.tr
 import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.core.listPreview
-import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.data.SweetLimeSettings
 import com.qingning.sweetlime.ui.components.GlassDialog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import com.qingning.sweetlime.ui.effect.rememberHyperHapticFeedback
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -89,15 +87,21 @@ import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.Add
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.lazy.LazyListScope
+import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.squircle.squircleClip
+import androidx.compose.runtime.withFrameNanos
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+import com.qingning.sweetlime.ui.effect.tabBlurSource
 
-private const val GROUP_EXPAND_MS = 280
 private const val FAVORITE_LOAD_MIN_MS = 300L
 private const val FAVORITE_COMPUTE_CHUNK = 4
 private const val FAVORITE_COMPUTE_YIELD_MS = 2L
 
 @Composable
 fun FavoriteScreen(
+    onManage: () -> Unit,
+    onDelete: (Set<String>, String?) -> Boolean,
     favorites: FavoritesStore,
     settings: SweetLimeSettings,
     outerPadding: PaddingValues,
@@ -112,7 +116,6 @@ fun FavoriteScreen(
     val pageBackdrop = rememberBlurBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
 
-    val favoriteKeys = favorites.keys.toList()
     var showAddGroup by remember { mutableStateOf(false) }
     var groupName by remember { mutableStateOf("") }
     var groupError by remember { mutableStateOf("") }
@@ -124,25 +127,32 @@ fun FavoriteScreen(
     var pendingRename by remember { mutableStateOf<String?>(null) }
     var renameName by remember { mutableStateOf("") }
     var renameError by remember { mutableStateOf("") }
+    var groupManager by remember { mutableStateOf(false) }
+    var itemGroup by remember { mutableStateOf<String?>(null) }
     var sortMenuOpen by remember { mutableStateOf(false) }
     val sortAnchor = rememberGlassPopupAnchor()
     val loadedRows = remember(AppLocale.current) {
-        mutableStateMapOf<String, TransformItem>()
+        linkedMapOf<String, TransformItem>()
     }
     val sortMode = settings.favoriteSort
     val sortDesc = settings.favoriteSortDesc
-    val byGroup = favoriteKeys.groupBy { favorites.groupOf(it) }
-    val orderedGroups = when (sortMode) {
-        0 -> favorites.groups.sortedWith(String.CASE_INSENSITIVE_ORDER)
-        1 -> favorites.groups
-        else -> favorites.groupOrder
+    val byGroup by remember(favorites) {
+        derivedStateOf { favorites.keys.groupBy { favorites.groupOf(it) } }
     }
-    val displayGroups = if (sortDesc) orderedGroups.reversed() else orderedGroups
-    val sections: List<Pair<String, List<String>>> = displayGroups.map { group ->
-        group to byGroup[group].orEmpty()
+    val sections by remember(favorites, sortMode, sortDesc) {
+        derivedStateOf {
+            val grouped = byGroup
+            favorites.sortedGroups(sortMode, sortDesc, grouped).map { group ->
+                group to favorites.sortedItems(grouped[group].orEmpty())
+            }
+        }
     }
-    val visibleCount = sections.sumOf { it.second.size }
-
+    val visibleCount = remember(sections) { sections.sumOf { it.second.size } }
+    val visibleGroups = remember(sections) { sections.map { it.first } }
+    fun applyOrder(order: List<String>) {
+        settings.favoriteSort = 2
+        favorites.setGroupOrder(order, settings.favoriteSortDesc)
+    }
     var handledRequest by remember { mutableStateOf(addGroupRequest) }
     LaunchedEffect(addGroupRequest) {
         if (addGroupRequest != handledRequest) {
@@ -210,98 +220,19 @@ fun FavoriteScreen(
             }
         } else {
             sections.forEach { (group, list) ->
-                item(key = "favorite_section_$group") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-
-                            .animateItem(
-                                fadeInSpec = tween(200),
-                                fadeOutSpec = tween(180),
-
-                                placementSpec = null,
-                            ),
-                    ) {
-                        val collapsed = favorites.isCollapsed(group)
-                        val haptics = rememberHyperHapticFeedback()
-                        val arrowTurn by animateFloatAsState(
-                            targetValue = if (collapsed) 0f else 90f,
-                            animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
-                            label = "groupArrow",
-                        )
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 12.dp)
-
-                        ) {
-
-                            val canDelete = group.isNotEmpty()
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .combinedClickable(
-                                        onClick = {
-                                            favorites.toggleCollapsed(group)
-                                        },
-                                        onLongClick = if (!canDelete) {
-                                            null
-                                        } else {
-                                            {
-                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                                pendingGroup = group
-                                                pendingGroupTitle = group
-                                            }
-                                        },
-                                    ),
-                            ) {
-                                BasicComponent(
-                                    title = if (group.isEmpty()) tr("未分组") else group,
-                                    summary = trf("已收藏 {} 条", list.size),
-                                    endActions = {
-                                        Icon(
-                                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
-                                            contentDescription = if (collapsed) tr("展开") else tr("收起"),
-                                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                                            modifier = Modifier
-                                                .padding(end = 16.dp)
-                                                .size(20.dp)
-                                                .rotate(arrowTurn),
-                                        )
-                                    },
-                                )
-                            }
-
-                            AnimatedVisibility(visible = !collapsed) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                                    if (list.isEmpty()) {
-                                        Text(
-                                            text = tr("此分组暂无收藏，长按可进行删除等操作"),
-                                            style = MiuixTheme.textStyles.body2,
-                                            color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
-                                            modifier = Modifier.padding(16.dp),
-                                        )
-                                    } else {
-                                        FavoriteGroupRows(
-                                            keys = list,
-                                            group = group,
-                                            cache = loadedRows,
-                                            groups = favorites.groups,
-                                            onCopy = onCopy,
-                                            onOpen = onOpen,
-                                            onRemove = { pendingRemove = it },
-                                            onMove = { key, target -> favorites.moveTo(key, target) },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+                favoriteSection(
+                    favorites, group, list, loadedRows,
+                    onLongPress = { pendingGroup = group; pendingGroupTitle = group },
+                ) { item, animateIn ->
+                    FavoriteRow(
+                        item = item, groups = favorites.groups, currentGroup = group, animateIn = animateIn,
+                        onCopy = { onCopy(item) }, onOpen = { onOpen(item) },
+                        onRemove = { pendingRemove = item.key },
+                        onMove = { target -> favorites.moveTo(item.key, target) },
+                    )
                 }
             }
         }
-
     }
         }
         Box(
@@ -312,11 +243,14 @@ fun FavoriteScreen(
         ) {
             GlassTopAppBar(
                 title = tr("收藏"),
-                backdrop = pageBackdrop,
+                backdrop = tabBlurSource(pageBackdrop),
                 progressiveBlur = true,
                 expandable = true,
                 scrollBehavior = scrollBehavior,
                 isContentScrolled = listState.canScrollBackward,
+                navigationIcon = {
+                    CollapseAllButton(favorites)
+                },
                 actions = {
                     GlassIconButton(onClick = onOpenSearch) {
                         Icon(
@@ -328,7 +262,7 @@ fun FavoriteScreen(
                     Spacer(modifier = Modifier.width(8.dp))
                     GlassIconButton(
                         onClick = { sortMenuOpen = true },
-                        modifier = Modifier.glassPopupAnchor(sortAnchor, GlassTopAppBarDefaults.ButtonSize / 2, floating = true),
+                        modifier = Modifier.glassPopupAnchor(sortAnchor, GlassTopAppBarDefaults.ButtonSize / 2),
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
@@ -348,69 +282,71 @@ fun FavoriteScreen(
                 },
             )
         }
-        GlassTransformPopup(
+        GlassIconDropdownMenu(
             show = sortMenuOpen,
             onDismissRequest = { sortMenuOpen = false },
             anchor = sortAnchor,
-            backdrop = pageBackdrop,
+            backdrop = tabBlurSource(pageBackdrop),
             anchorContent = {
                 Icon(
                     imageVector = MiuixIcons.Symbol.Sort1.toImageVector(),
-                    contentDescription = null,
+                    contentDescription = tr("排序"),
                     tint = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.size(28.dp),
                 )
             },
-        ) {
-            GlassPopupItem(
-                text = tr("按标题"),
-                selected = settings.favoriteSort == 0,
-                onClick = {
-                    settings.favoriteSort = 0
-                    sortMenuOpen = false
-                },
-            )
-            GlassPopupItem(
-                text = tr("按时间"),
-                selected = settings.favoriteSort == 1,
-                onClick = {
-                    settings.favoriteSort = 1
-                    sortMenuOpen = false
-                },
-            )
-            GlassPopupItem(
-                text = tr("自定义"),
-                selected = settings.favoriteSort == 2,
-                onClick = {
-                    settings.favoriteSort = 2
-                    sortMenuOpen = false
-                },
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                thickness = 1.dp,
-            )
-            GlassPopupItem(
-                text = tr("倒序"),
-                selected = settings.favoriteSortDesc,
-                onClick = {
-                    settings.favoriteSortDesc = !settings.favoriteSortDesc
-                    sortMenuOpen = false
-                },
-            )
-        }
+            entries = listOf(
+                DropdownEntry(items = listOf(
+                    0 to tr("按名称"), 1 to tr("按创建时间"), 3 to tr("按最近更新"),
+                    4 to tr("按收藏数量"), 2 to tr("自定义"),
+                ).map { (mode, label) ->
+                    DropdownItem(text = label, selected = sortMode == mode,
+                        onClick = { settings.favoriteSort = mode })
+                }),
+                DropdownEntry(items = listOf(
+                    DropdownItem(text = tr("倒序"), selected = sortDesc,
+                        onClick = { settings.favoriteSortDesc = !sortDesc }),
+                )),
+                DropdownEntry(items = buildList {
+                    add(DropdownItem(
+                        text = tr("组内排序"),
+                        children = listOf(
+                            tr("按收藏时间"), tr("按样式名称"), tr("按文字内容"), tr("自定义"),
+                        ).mapIndexed { mode, label ->
+                            DropdownItem(text = label, selected = favorites.itemMode == mode,
+                                onClick = { favorites.selectItemMode(mode) })
+                        } + DropdownItem(text = tr("倒序"), selected = favorites.itemReverse,
+                            onClick = { favorites.reverseItems() }),
+                    ))
+                    if (visibleCount > 0) add(DropdownItem(text = tr("批量管理"), onClick = onManage))
+                    if (visibleGroups.size > 1) add(DropdownItem(
+                        text = tr("管理分组顺序"), onClick = { groupManager = true },
+                    ))
+                }),
+            ),
+        )
     }
-
-
+    if (groupManager) FavoriteOrderDialog(
+        title = tr("管理分组顺序"), initial = visibleGroups,
+        label = { it }, detail = { name ->
+            (if (favorites.isPinned(name)) tr("已置顶") + " · " else "") + trf("已收藏 {} 条", byGroup[name]?.size ?: 0)
+        },
+        pinned = favorites::isPinned, dismiss = { groupManager = false }, confirm = ::applyOrder,
+    )
+    itemGroup?.let { group ->
+        FavoriteOrderDialog(
+            title = group, initial = sections.firstOrNull { it.first == group }?.second.orEmpty(),
+            label = { it.substringAfter(TransformItem.SEPARATOR).take(100).ifBlank { tr("未分组") } },
+            detail = { TransformRegistry.byId(it.substringBefore(TransformItem.SEPARATOR))?.title.orEmpty() },
+            pinned = { false }, dismiss = { itemGroup = null }, confirm = { favorites.setItemOrder(group, it) },
+        )
+    }
     ConfirmDialog(
         show = pendingRemove != null,
         title = tr("取消收藏"),
         message = tr("确定要取消收藏这个条目吗？"),
         onConfirm = {
-            pendingRemove?.let { key ->
-                favorites.remove(key)
-                showToast(tr("已取消收藏"))
-            }
+            pendingRemove?.let { onDelete(setOf(it), null) }
             pendingRemove = null
         },
         onDismissRequest = { pendingRemove = null },
@@ -421,7 +357,7 @@ fun FavoriteScreen(
         title = tr("删除分组"),
         message = trf("删除分组「{}」后，组内的收藏也会一起删除。", pendingDelete.orEmpty()),
         onConfirm = {
-            pendingDelete?.let { group -> favorites.removeGroup(group) }
+            pendingDelete?.let { group -> onDelete(emptySet(), group) }
             pendingDelete = null
         },
         onDismissRequest = { pendingDelete = null },
@@ -441,55 +377,33 @@ fun FavoriteScreen(
             }
         },
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            BasicComponent(
-                title = tr("置顶"),
-                onClick = {
-                    val target = pendingGroup
-                    pendingGroup = null
-                    if (!target.isNullOrEmpty()) {
-                        settings.favoriteSort = 2
-                        favorites.moveGroupTo(target, if (settings.favoriteSortDesc) favorites.groupOrder.lastIndex else 0)
-                    }
-                },
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
-            )
-            BasicComponent(
-                title = tr("置底"),
-                onClick = {
-                    val target = pendingGroup
-                    pendingGroup = null
-                    if (!target.isNullOrEmpty()) {
-                        settings.favoriteSort = 2
-                        favorites.moveGroupTo(target, if (settings.favoriteSortDesc) 0 else favorites.groupOrder.lastIndex)
-                    }
-                },
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
-            )
-            BasicComponent(
-                title = tr("上移"),
-                onClick = {
-                    val target = pendingGroup
-                    pendingGroup = null
-                    if (!target.isNullOrEmpty()) {
-                        settings.favoriteSort = 2
-                        favorites.moveGroup(target, if (settings.favoriteSortDesc) 1 else -1)
-                    }
-                },
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
-            )
-            BasicComponent(
-                title = tr("下移"),
-                onClick = {
-                    val target = pendingGroup
-                    pendingGroup = null
-                    if (!target.isNullOrEmpty()) {
-                        settings.favoriteSort = 2
-                        favorites.moveGroup(target, if (settings.favoriteSortDesc) -1 else 1)
-                    }
-                },
-                modifier = Modifier.clip(RoundedCornerShape(16.dp)),
-            )
+        Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            val targetGroup = pendingGroup ?: pendingGroupTitle
+            val pinned = favorites.isPinned(targetGroup)
+            val peers = visibleGroups.filter { favorites.isPinned(it) == pinned }
+            val at = peers.indexOf(targetGroup)
+            fun move(to: Int) {
+                if (at !in peers.indices || to !in peers.indices) return
+                val order = visibleGroups.toMutableList()
+                val start = order.indexOf(peers.first())
+                order.add(start + to, order.removeAt(start + at))
+                applyOrder(order)
+                pendingGroup = null
+            }
+            BasicComponent(title = if (pinned) tr("取消置顶") else tr("置顶"), onClick = {
+                favorites.togglePin(targetGroup)
+                pendingGroup = null
+            }, modifier = Modifier.clip(RoundedCornerShape(16.dp)))
+            if (at in 0 until peers.lastIndex) BasicComponent(title = tr("置底"),
+                onClick = { move(peers.lastIndex) }, modifier = Modifier.clip(RoundedCornerShape(16.dp)))
+            if (at > 0) BasicComponent(title = tr("上移"),
+                onClick = { move(at - 1) }, modifier = Modifier.clip(RoundedCornerShape(16.dp)))
+            if (at in 0 until peers.lastIndex) BasicComponent(title = tr("下移"),
+                onClick = { move(at + 1) }, modifier = Modifier.clip(RoundedCornerShape(16.dp)))
+            if ((byGroup[targetGroup]?.size ?: 0) > 1) BasicComponent(title = tr("管理组内顺序"), onClick = {
+                pendingGroup = null
+                itemGroup = targetGroup
+            }, modifier = Modifier.clip(RoundedCornerShape(16.dp)))
             BasicComponent(
                 title = tr("重命名分组"),
                 onClick = {
@@ -571,16 +485,115 @@ fun FavoriteScreen(
     )
 }
 
+internal const val FAVORITE_CHUNK = 8
+internal const val LARGE_GROUP = 40
+internal fun favoriteSliceCount(count: Int) = if (count <= LARGE_GROUP) 1 else (count - 1) / FAVORITE_CHUNK + 1
+
+internal fun favoriteSlice(keys: List<String>, index: Int): List<String> {
+    if (keys.size <= LARGE_GROUP) return keys
+    val from = index * FAVORITE_CHUNK
+    return keys.subList(from, minOf(from + FAVORITE_CHUNK, keys.size))
+}
+
+internal fun LazyListScope.favoriteSection(
+    favorites: FavoritesStore, group: String, keys: List<String>, cache: MutableMap<String, TransformItem>,
+    onLongPress: (() -> Unit)? = null, selection: (@Composable () -> Unit)? = null,
+    row: @Composable (TransformItem, Boolean) -> Unit,
+) {
+    val split = keys.size > LARGE_GROUP
+    val expanded = !favorites.isCollapsed(group)
+    item(key = "favorite_section_$group") {
+        Column(Modifier.fillMaxWidth().animateItem(
+            fadeInSpec = tween(200), fadeOutSpec = tween(180),
+            placementSpec = spring(dampingRatio = 1f, stiffness = 950f),
+        )) {
+            FavoriteSectionCard(favorites, group, keys.size, onLongPress, selection, split && expanded) {
+                LoadedFavoriteRows(favoriteSlice(keys, 0), cache = cache, continuation = split, row = row)
+            }
+        }
+    }
+    if (!split || !expanded) return
+    val extra = favoriteSliceCount(keys.size) - 1
+    items(count = extra, key = { index -> "favorite_chunk_${index}_$group" }, contentType = { "favorite_chunk" }) { index ->
+        val last = index + 1 == extra
+        val bottom = if (last) CardDefaults.CornerRadius else 0.dp
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = if (last) 12.dp else 0.dp)
+                .squircleClip(0.dp, 0.dp, bottom, bottom),
+            cornerRadius = 0.dp,
+        ) {
+            LoadedFavoriteRows(favoriteSlice(keys, index + 1), cache = cache, continuation = true, row = row)
+        }
+    }
+}
+
 @Composable
-private fun FavoriteGroupRows(
-    keys: List<String>,
+internal fun FavoriteSectionCard(
+    favorites: FavoritesStore,
     group: String,
+    count: Int,
+    onLongPress: (() -> Unit)? = null,
+    selection: (@Composable () -> Unit)? = null,
+    continues: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val collapsed = favorites.isCollapsed(group)
+    val haptics = rememberHyperHapticFeedback()
+    val turn by animateFloatAsState(
+        targetValue = if (collapsed) 0f else 90f,
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
+        label = "groupArrow",
+    )
+    val radius = CardDefaults.CornerRadius
+    val panel = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+    Card(
+        modifier = if (continues) panel.squircleClip(radius, radius, 0.dp, 0.dp) else panel.padding(bottom = 12.dp),
+        cornerRadius = if (continues) 0.dp else radius,
+    ) {
+        Box(Modifier.fillMaxWidth().combinedClickable(
+            onClick = { favorites.toggleCollapsed(group) },
+            onLongClick = if (group.isEmpty() || onLongPress == null) null else {
+                {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLongPress()
+                }
+            },
+        )) {
+            BasicComponent(
+                title = group.ifEmpty { tr("未分组") },
+                summary = (if (favorites.isPinned(group)) tr("已置顶") + " · " else "") + trf("已收藏 {} 条", count),
+                endActions = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        selection?.invoke()
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                            contentDescription = if (collapsed) tr("展开") else tr("收起"),
+                            tint = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                            modifier = Modifier.padding(end = 16.dp).size(20.dp).rotate(turn),
+                        )
+                    }
+                },
+            )
+        }
+        AnimatedVisibility(visible = !collapsed) {
+            Column(Modifier.fillMaxWidth()) {
+                if (count == 0) {
+                    Text(
+                        text = if (onLongPress == null) trf("已收藏 {} 条", 0) else tr("此分组暂无收藏，长按可进行删除等操作"),
+                        style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceContainerVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                } else content()
+            }
+        }
+    }
+}
+@Composable
+private fun LoadedFavoriteRows(
+    keys: List<String>,
+    continuation: Boolean = false,
     cache: MutableMap<String, TransformItem>,
-    groups: List<String>,
-    onCopy: (TransformItem) -> Unit,
-    onOpen: (TransformItem) -> Unit,
-    onRemove: (String) -> Unit,
-    onMove: (String, String) -> Unit,
+    row: @Composable (TransformItem, Boolean) -> Unit,
 ) {
     fun hit(): List<TransformItem>? {
         if (cache.isEmpty()) return null
@@ -590,7 +603,7 @@ private fun FavoriteGroupRows(
     }
 
     val initial = remember(keys, AppLocale.current) { hit() }
-    val animateIn = initial == null
+    val animateIn = initial == null && !continuation
     var rows by remember(keys, AppLocale.current) { mutableStateOf(initial) }
     LaunchedEffect(keys, AppLocale.current) {
         val cached = hit()
@@ -598,16 +611,24 @@ private fun FavoriteGroupRows(
             rows = cached
             return@LaunchedEffect
         }
-        withFrameNanos { }
-        val missing = keys.filter { cache[it] == null }
+        if (!continuation) withFrameNanos { }
+        val previous = keys.mapNotNull { cache[it] }.associateBy { it.key }
+        val missing = keys.filterNot { it in previous }
         val computed = withContext(Dispatchers.Default) { buildFavoriteItemsAsync(missing) }
-        if (cache.isEmpty()) delay(FAVORITE_LOAD_MIN_MS)
-        withFrameNanos { }
+        if (!continuation && cache.isEmpty()) delay(FAVORITE_LOAD_MIN_MS)
+        if (!continuation) withFrameNanos { }
+        val resolved = computed.associateBy { it.key }
+        val result = keys.mapNotNull { resolved[it] ?: previous[it] }
         computed.forEach { cache[it.key] = it }
-        rows = keys.mapNotNull { cache[it] }
+        while (cache.size > 256) cache.remove(cache.keys.first())
+        rows = result
     }
     val prepared = rows
     if (prepared == null) {
+        if (continuation) {
+            Spacer(Modifier.fillMaxWidth().height((72 * keys.size).dp))
+            return
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -626,17 +647,24 @@ private fun FavoriteGroupRows(
         }
         return
     }
-    prepared.forEach { item ->
-        FavoriteRow(
-            item = item,
-            groups = groups,
-            currentGroup = group,
-            animateIn = animateIn,
-            onCopy = { onCopy(item) },
-            onOpen = { onOpen(item) },
-            onRemove = { onRemove(item.key) },
-            onMove = { target -> onMove(item.key, target) },
-        )
+    prepared.forEach { item -> androidx.compose.runtime.key(item.key) { row(item, animateIn) } }
+}
+
+@Composable
+internal fun FavoriteRowMotion(animateIn: Boolean, content: @Composable () -> Unit) {
+    val appear = remember { Animatable(if (animateIn) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = appear.value
+                translationY = (1f - appear.value) * 6.dp.toPx()
+            },
+    ) {
+        content()
     }
 }
 
@@ -653,18 +681,7 @@ private fun FavoriteRow(
 ) {
     var showMove by remember { mutableStateOf(false) }
 
-    val appear = remember { Animatable(if (animateIn) 0f else 1f) }
-    LaunchedEffect(Unit) {
-        appear.animateTo(1f, tween(200, easing = FastOutSlowInEasing))
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                alpha = appear.value
-                translationY = (1f - appear.value) * 6.dp.toPx()
-            },
-    ) {
+    FavoriteRowMotion(animateIn) {
         BasicComponent(
             title = item.styleTitle,
             summary = item.output.listPreview(),
@@ -723,4 +740,23 @@ private suspend fun buildFavoriteItemsAsync(keys: List<String>): List<TransformI
         }
     }
     return out
+}
+
+@Composable
+internal fun CollapseAllButton(favorites: FavoritesStore) {
+    if (favorites.groups.isNotEmpty()) {
+        val expand = favorites.groups.all(favorites::isCollapsed)
+        GlassIconButton(onClick = { favorites.collapseAll(!expand) }) {
+            val label = if (expand) tr("全部展开") else tr("全部折叠")
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                repeat(2) { index ->
+                    val down = (index == 1) == expand
+                    Icon(MiuixIcons.Symbol.ChevronForward.toImageVector(),
+                        contentDescription = if (index == 0) label else null,
+                        tint = MiuixTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(14.dp).rotate(if (down) 90f else -90f))
+                }
+            }
+        }
+    }
 }

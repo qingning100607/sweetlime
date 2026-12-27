@@ -3,6 +3,10 @@ package com.qingning.sweetlime.ui
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.qingning.sweetlime.core.i18n.AppLocale
 import com.qingning.sweetlime.core.i18n.trf
+import com.qingning.sweetlime.core.i18n.tr
+import com.qingning.sweetlime.ui.screen.ManageFavoritesScreen
+import top.yukonga.miuix.kmp.basic.SnackbarDuration
+import top.yukonga.miuix.kmp.basic.SnackbarResult
 import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -82,17 +86,35 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 import com.qingning.sweetlime.ui.screen.AppearanceScreen
+import com.qingning.sweetlime.ui.screen.BackgroundImageScreen
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import com.qingning.sweetlime.ui.components.LocalFrostBackdrop
+import com.qingning.sweetlime.ui.effect.pictureLayer
+import com.qingning.sweetlime.ui.effect.LocalWallpaperLayer
+import com.qingning.sweetlime.core.BackgroundOption
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import com.qingning.sweetlime.core.BackgroundState
+import com.qingning.sweetlime.core.rememberBackgroundActions
+import com.qingning.sweetlime.ui.effect.LocalHasPicture
+import com.qingning.sweetlime.ui.effect.LocalPagePicture
 
 @Composable
 fun SweetLimeApp() {
     val store = remember { createKeyValueStore() }
     val settings = remember(store) { SweetLimeSettings(store) }
 
+    val picture = remember(store) { BackgroundState(store) }
+    val pictureActions = rememberBackgroundActions(picture)
+    val hasPicture = picture.enabled && picture.bitmap != null
+    val flowing = settings.flowingBackground && !hasPicture
+    val decorated = hasPicture || flowing
     val favorites = remember(store) { FavoritesStore(store) }
     val recent = remember(store) { RecentStore(store) }
 
     val languageCode = settings.language
     SideEffect { AppLocale.applyStored(languageCode) }
+    var batchBarHeight by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -141,6 +163,21 @@ fun SweetLimeApp() {
         backStack.add(route)
     }
 
+    fun deleteFavorites(keys: Set<String>, group: String?): Boolean {
+        val deletion = favorites.deleteSelection(keys, group)
+        if (deletion == null) {
+            showToast(tr("操作失败，请重试"))
+            return false
+        }
+        scope.launch {
+            val message = if (group != null) trf("已删除分组「{}」", group) else trf("已取消 {} 条收藏", deletion.count)
+            val result = snackbarHostState.showSnackbar(message, actionLabel = tr("撤销"), duration = SnackbarDuration.Custom(5000L))
+            if (result == SnackbarResult.ActionPerformed && !favorites.undoDeletion(deletion)) {
+                showToast(tr("未能撤销，请检查收藏"))
+            }
+        }
+        return true
+    }
     fun copy(item: TransformItem) {
         copyToClipboard(item.output)
         showToast(trf("已复制「{}」", item.styleTitle))
@@ -178,6 +215,8 @@ fun SweetLimeApp() {
             LocalOverScrollState provides overScrollState,
             LocalHapticFeedback provides haptic,
             LocalDensity provides density,
+            LocalHasPicture provides hasPicture,
+            LocalPagePicture provides picture,
         ) {
 
         Scaffold(
@@ -191,12 +230,23 @@ fun SweetLimeApp() {
             ) {
 
             BgEffectBackground(
-                enabled = settings.flowingBackground,
+                enabled = flowing,
 
                 isOs3 = HyperOsStyle.resolveIsOs3(settings.flowingStyle),
                 modifier = Modifier.fillMaxSize(),
             ) {
 
+            val wallpaperLayer = if (hasPicture) rememberGraphicsLayer() else null
+            val frost = hasPicture && settings.blurEnabled && picture[BackgroundOption.Frost] > 0
+            val frostLayer = if (frost) rememberGraphicsLayer() else null
+            if (wallpaperLayer != null) {
+                Box(Modifier.matchParentSize().pictureLayer(shared = wallpaperLayer, frost = frostLayer))
+            }
+            val frostBackdrop = if (frostLayer != null) {
+                val source = rememberLayerBackdrop(onDrawUnderlay = { drawLayer(frostLayer) })
+                Box(Modifier.matchParentSize().layerBackdrop(source))
+                source
+            } else null
             val navSwipeDismiss = if (LocalLayoutDirection.current == LayoutDirection.Rtl) {
                 NavSwipeDirection.RightToLeft
             } else {
@@ -209,14 +259,16 @@ fun SweetLimeApp() {
                     .then(if (appBackdrop != null) Modifier.layerBackdrop(appBackdrop) else Modifier),
             ) {
             CompositionLocalProvider(
-                LocalGlassBackdrop provides if (settings.flowingBackground) null else appBackdrop,
+                LocalWallpaperLayer provides wallpaperLayer,
+                LocalFrostBackdrop provides frostBackdrop,
+                LocalGlassBackdrop provides if (flowing) null else appBackdrop,
             ) {
-            FlowingSurface(enabled = settings.flowingBackground) {
+            FlowingSurface(enabled = flowing) {
             NavDisplay(
                 backStack = backStack,
                 onBack = { goBack() },
 
-                effects = if (!settings.flowingBackground) {
+                effects = if (!decorated) {
                     NavDisplayEffects(cornerClipRadius = rememberNavSystemCornerRadius())
                 } else {
                     NavDisplayEffects(
@@ -224,9 +276,9 @@ fun SweetLimeApp() {
                     cornerClipRadius = rememberNavSystemCornerRadius(),
                     cornerClipMode = NavCornerClipMode.All,
 
-                    dimAmount = if (settings.flowingBackground) 0f else 0.35f,
+                    dimAmount = if (decorated) 0f else 0.35f,
 
-                    backdropColor = if (settings.flowingBackground) {
+                    backdropColor = if (decorated) {
                         Color.Transparent
                     } else {
                         MiuixTheme.colorScheme.surface
@@ -236,6 +288,8 @@ fun SweetLimeApp() {
             ) {
                 entry<Route.Home> {
                     RootScaffold(
+                        onManageFavorites = { push(Route.ManageFavorites) },
+                        onDeleteFavorites = ::deleteFavorites,
                         favorites = favorites,
 
                         atRoot = backStack.size <= 1,
@@ -276,7 +330,7 @@ fun SweetLimeApp() {
                         favorites = favorites,
                         onBack = { goBack() },
                         onCopy = ::copy,
-                        onToggleFavorite = { favorites.toggle(it.key) },
+                        onToggleFavorite = { deleteFavorites(setOf(it.key), null) },
                         onOpenItem = { openStyle(it.styleId, it.input) },
                     )
                 }
@@ -296,7 +350,7 @@ fun SweetLimeApp() {
                             onBack = { goBack() },
                             onCopy = { output -> copyRaw(output, "「${transform.title}」") },
                             onShare = { output -> shareText(output) },
-                            onToggleFavorite = { text -> favorites.toggle(favoriteKey(text)) },
+                            onToggleFavorite = { text -> deleteFavorites(setOf(favoriteKey(text)), null) },
                             favorites = favorites,
                             favoriteKey = ::favoriteKey,
                             onInputChange = { input = it },
@@ -350,9 +404,20 @@ fun SweetLimeApp() {
                 entry<Route.Appearance>(swipeDismiss = navSwipeDismiss) {
                     GlassBackdropHost {
                         AppearanceScreen(
+                            onImage = { push(Route.BackgroundImage) },
                             settings = settings,
                             onBack = { goBack() },
                         )
+                    }
+                }
+                entry<Route.ManageFavorites>(swipeDismiss = navSwipeDismiss) {
+                    GlassBackdropHost {
+                        ManageFavoritesScreen(favorites, settings, { goBack() }, ::deleteFavorites) { batchBarHeight = it }
+                    }
+                }
+                entry<Route.BackgroundImage>(swipeDismiss = navSwipeDismiss) {
+                    GlassBackdropHost {
+                        BackgroundImageScreen(picture, pictureActions, ::goBack)
                     }
                 }
                 entry<Route.Search>(swipeDismiss = navSwipeDismiss) { route ->
@@ -414,7 +479,11 @@ fun SweetLimeApp() {
                 state = snackbarHostState,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = if (backStack.size > 1) 24.dp else 120.dp),
+                    .padding(bottom = when {
+                        backStack.lastOrNull() == Route.ManageFavorites -> with(density) { batchBarHeight.toDp() } + 8.dp
+                        backStack.size > 1 -> 24.dp
+                        else -> 120.dp
+                    }),
             )
             val dialogRelease = newerRelease
             if (showUpdateDialog && dialogRelease != null) {

@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.TextTransform
 import com.qingning.sweetlime.core.readClipboard
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -56,7 +56,6 @@ import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.qingning.sweetlime.core.codePointLength
-import com.qingning.sweetlime.core.showToast
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.components.FavoriteGroupDialog
 import top.yukonga.miuix.kmp.icon.symbol.Clear
@@ -321,7 +320,6 @@ SmallTitle(text = tr("原文"))
                     onClick = {
                         if (favorite) {
                             onToggleFavorite(text)
-                            showToast(tr("已取消收藏"))
                         } else {
                             pickFavoriteGroup = true
                         }

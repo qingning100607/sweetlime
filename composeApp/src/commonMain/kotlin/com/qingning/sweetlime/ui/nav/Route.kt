@@ -27,6 +27,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object Appearance : Route
     @Serializable
+    data object BackgroundImage : Route
+    @Serializable
+    data object ManageFavorites : Route
+    @Serializable
     data class Search(val scope: Int = 0) : Route
     @Serializable
     data class FavoriteGroup(val group: String) : Route

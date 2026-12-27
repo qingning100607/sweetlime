@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +55,9 @@ import top.yukonga.miuix.kmp.glass.GlassNavigationBar
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import com.qingning.sweetlime.ui.components.FloatingBottomBarItem
 import com.qingning.sweetlime.ui.effect.glassBarBackdrop
+import com.qingning.sweetlime.ui.effect.LocalHasPicture
+import com.qingning.sweetlime.ui.effect.LocalSharedTabPicture
+import com.qingning.sweetlime.ui.effect.sharedWallpaper
 import com.qingning.sweetlime.ui.components.rememberTabPagerState
 import com.qingning.sweetlime.ui.effect.LocalEnableBlur
 import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
@@ -64,7 +66,6 @@ import com.qingning.sweetlime.ui.screen.SearchScope
 import com.qingning.sweetlime.ui.screen.HomeScreen
 import com.qingning.sweetlime.ui.screen.SettingsScreen
 import com.qingning.sweetlime.ui.screen.ToolsScreen
-import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarItem
@@ -88,6 +89,8 @@ import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
 
 @Composable
 internal fun RootScaffold(
+    onManageFavorites: () -> Unit,
+    onDeleteFavorites: (Set<String>, String?) -> Boolean,
     favorites: FavoritesStore,
 
     atRoot: Boolean,
@@ -152,15 +155,8 @@ internal fun RootScaffold(
         if (selectedTab != pagerSettledPage) onTabSelected(pagerSettledPage)
     }
 
-    var warmPages by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        delay(1_200)
-        warmPages = 1
-        delay(3_000)
-        warmPages = 2
-    }
-
     val flowing = LocalFlowingBackground.current
+    val sharedPicture = if (LocalHasPicture.current) rememberLayerBackdrop() else null
 
     Box(modifier = Modifier.fillMaxSize()) {
 
@@ -169,7 +165,9 @@ internal fun RootScaffold(
                 .fillMaxSize()
                 .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
                 .then(
-                    if (flowing) {
+                    if (sharedPicture != null) {
+                        Modifier
+                    } else if (flowing) {
                         Modifier.glassBarBackdrop()
                     } else {
 
@@ -178,6 +176,9 @@ internal fun RootScaffold(
                     },
                 ),
         ) {
+            if (sharedPicture != null) {
+                Box(Modifier.matchParentSize().layerBackdrop(sharedPicture).sharedWallpaper())
+            }
             val contentPadding = remember(bottomBarHeight) {
                 PaddingValues(
                     top = 0.dp,
@@ -186,6 +187,7 @@ internal fun RootScaffold(
             }
 CompositionLocalProvider(
     LocalGlassBackdrop provides if (flowing) null else backdrop,
+                LocalSharedTabPicture provides sharedPicture,
 ) {
             HorizontalPager(
                 state = tabPagerState,
@@ -217,6 +219,8 @@ CompositionLocalProvider(
                     onOpenSearch = { onOpenSearch(SearchScope.TOOL) },
                 )
                 2 -> FavoriteScreen(
+                    onManage = onManageFavorites,
+                    onDelete = onDeleteFavorites,
                     favorites = favorites,
                     settings = settings,
                     outerPadding = contentPadding,

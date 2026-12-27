@@ -11,6 +11,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,7 +27,7 @@ import com.qingning.sweetlime.core.i18n.trf
 import com.qingning.sweetlime.core.tools.ContentDupCheck
 import com.qingning.sweetlime.ui.effect.TopBarInsetSpacer
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -36,9 +40,17 @@ import com.qingning.sweetlime.ui.screen.toolNestedScroll
 internal fun DupCheckToolScreen(onCopyText: (String, String) -> Unit) {
     var base by rememberSaveable { mutableStateOf("") }
     var target by rememberSaveable { mutableStateOf("") }
-    val result = remember(base, target) {
-        if (base.isBlank() || target.isBlank()) null else ContentDupCheck.compare(base, target)
+    val left = base
+    val right = target
+    val comparison = remember(left, right) { mutableStateOf<ContentDupCheck.Result?>(null) }
+    LaunchedEffect(comparison) {
+        if (left.isEmpty() || right.isEmpty()) return@LaunchedEffect
+        comparison.value = withContext(Dispatchers.Default) {
+            if (left.isBlank() || right.isBlank()) null
+            else ContentDupCheck.compare(left, right) { ensureActive() }
+        }
     }
+    val result = comparison.value
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()

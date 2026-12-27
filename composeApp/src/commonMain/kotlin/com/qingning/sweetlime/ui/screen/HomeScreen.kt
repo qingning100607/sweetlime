@@ -27,7 +27,7 @@ import com.qingning.sweetlime.core.TransformRegistry
 import com.qingning.sweetlime.core.readClipboard
 import com.qingning.sweetlime.ui.components.ChipButton
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -66,6 +66,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+import com.qingning.sweetlime.ui.effect.tabBlurSource
 
 private class GroupEntry(
     val group: StyleGroup,
@@ -90,7 +91,7 @@ fun HomeScreen(
 ) {
     var topBarHeight by remember { mutableStateOf(0.dp) }
     val density = LocalDensity.current
-    val pageBackdrop = rememberBlurBackdrop()
+    val pageBackdrop = rememberBlurBackdrop(transparent = true)
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
 
@@ -296,7 +297,7 @@ fun HomeScreen(
         ) {
             GlassTopAppBar(
                 title = tr("转换"),
-                backdrop = pageBackdrop,
+                backdrop = tabBlurSource(pageBackdrop),
                 progressiveBlur = true,
                 expandable = true,
                 scrollBehavior = scrollBehavior,

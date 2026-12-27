@@ -17,8 +17,10 @@ fun FlowingSurface(
 ) {
     val cs = MiuixTheme.colorScheme
     val isDarkBg = cs.background.luminance() < 0.5f
-    val cardAlpha = if (isDarkBg) 0.42f else 0.55f
-    val colors = if (enabled) {
+    val cardAlpha = if (LocalHasPicture.current) {
+        LocalPagePicture.current?.opacity(isDarkBg) ?: .55f
+    } else if (isDarkBg) .42f else .55f
+    val colors = if (enabled || LocalHasPicture.current) {
         cs.copy(
             surfaceContainer = cs.surfaceContainer.copy(alpha = cardAlpha),
             surfaceContainerHigh = cs.surfaceContainerHigh.copy(alpha = cardAlpha),

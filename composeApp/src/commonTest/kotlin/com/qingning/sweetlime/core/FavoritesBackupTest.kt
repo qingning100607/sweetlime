@@ -68,4 +68,34 @@ class FavoritesBackupTest {
     fun rejectsBareMagicWithoutVersion() {
         assertNull(FavoritesBackup.decode(FavoritesBackup.MAGIC))
     }
+    @Test
+    fun rejectsDamagedBackup() {
+        val text = FavoritesBackup.encode(sample())
+        assertNull(FavoritesBackup.decode(text.dropLast(5)))
+        assertNull(FavoritesBackup.decode(text.substringBefore("sum:")))
+        assertNull(FavoritesBackup.decode(text.replaceFirst("g:", "k:")))
+        assertNull(FavoritesBackup.forImport(text))
+    }
+    @Test
+    fun validLegacyAndCurrentBackups() {
+        val key = "latin_bold\u0001x"
+        val data = FavoritesBackupData(listOf(key), listOf("A"), listOf("A"), mapOf(key to "A"), emptyList())
+        val text = FavoritesBackup.encode(data)
+        val legacy = text.substringBefore("sum:").replace("v:2", "v:1")
+        assertEquals(data.keys, FavoritesBackup.forImport(text)?.keys)
+        assertEquals(data.keys, FavoritesBackup.forImport(legacy)?.keys)
+        assertNull(FavoritesBackup.forImport(legacy.substringBefore("k:")))
+        assertEquals(data.keys, FavoritesBackup.forImport(legacy + legacy.substringAfterLast("|").substringAfter('\n'))?.keys)
+    }
+    @Test
+    fun largeBackupPreservesKeysAndGroups() {
+        val keys = List(10000) { "latin_bold\u0001sample-$it" }
+        val groups = listOf("甲", "乙")
+        val data = FavoritesBackupData(keys, groups, groups.reversed(), keys.associateWith { groups[it.last().digitToInt() % 2] }, listOf("乙"))
+        val restored = assertNotNull(FavoritesBackup.forImport(FavoritesBackup.encode(data)))
+        assertEquals(keys, restored.keys)
+        assertEquals(data.groupOf, restored.groupOf)
+        assertEquals(data.groupOrder, restored.groupOrder)
+        assertEquals(data.collapsed, restored.collapsed)
+    }
 }

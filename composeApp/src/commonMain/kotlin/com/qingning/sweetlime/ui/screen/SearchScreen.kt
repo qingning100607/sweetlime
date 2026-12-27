@@ -11,6 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import com.qingning.sweetlime.core.i18n.AppLocale
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,7 +28,7 @@ import com.qingning.sweetlime.core.SearchHit
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.components.GlassTopBarScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -36,7 +42,7 @@ import com.qingning.sweetlime.ui.screen.toolNestedScroll
 
 @Composable
 fun SearchScreen(
-    scope: Int = 0,
+    scope: Int = SearchScope.ALL,
     favorites: FavoritesStore? = null,
     onBack: () -> Unit,
     onOpenStyle: (styleId: String, input: String) -> Unit,
@@ -50,16 +56,31 @@ fun SearchScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val q = query.trim()
 
-    val favKeys = favorites?.let { store -> store.keys.filter { store.groupOf(it) in store.groups }.toList() }.orEmpty()
-    val favGroups = favorites?.groups?.toList().orEmpty()
-    val hits: List<SearchHit> = remember(q, scope, favKeys, favGroups) {
-        when (scope) {
-            SearchScope.STYLE -> SearchEngine.searchStyles(q)
-            SearchScope.TOOL -> SearchEngine.searchTools(q)
-            SearchScope.FAVORITE -> SearchEngine.searchFavorites(q, favKeys, favGroups)
-            else -> SearchEngine.search(q, q)
+    val store = favorites.takeIf { scope == SearchScope.FAVORITE }
+    val favGroups by remember(store) { derivedStateOf { store?.groups?.toList().orEmpty() } }
+    val favKeys by remember(store) {
+        derivedStateOf {
+            val names = favGroups.toSet()
+            store?.keys?.filter { store.groupOf(it) in names }.orEmpty()
         }
     }
+    val keys = favKeys
+    val groups = favGroups
+    val request = remember(q, scope, keys, groups, AppLocale.current) {
+        mutableStateOf<List<SearchHit>?>(null)
+    }
+    LaunchedEffect(request) {
+        if (q.isEmpty()) return@LaunchedEffect
+        request.value = withContext(Dispatchers.Default) {
+            when (scope) {
+                SearchScope.STYLE -> SearchEngine.searchStyles(q) { ensureActive() }
+                SearchScope.TOOL -> SearchEngine.searchTools(q) { ensureActive() }
+                SearchScope.FAVORITE -> SearchEngine.searchFavorites(q, keys, groups) { ensureActive() }
+                else -> SearchEngine.search(q, q) { ensureActive() }
+            }
+        }
+    }
+    val results = request.value
     val hint = when (scope) {
         SearchScope.STYLE -> tr("搜索样式")
         SearchScope.TOOL -> tr("搜索工具")
@@ -96,6 +117,7 @@ fun SearchScreen(
                 return@LazyColumn
             }
 
+            val hits = results ?: return@LazyColumn
             if (hits.isEmpty()) {
                 item(key = "search_empty") {
                     HintCard(trf("没有找到和「{}」相关的内容。", q))

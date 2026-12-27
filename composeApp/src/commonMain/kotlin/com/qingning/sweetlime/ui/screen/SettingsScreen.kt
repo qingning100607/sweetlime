@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,12 +41,11 @@ import com.qingning.sweetlime.core.rememberLanguageIcon
 import com.qingning.sweetlime.core.UpdateChecker
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.data.SweetLimeSettings
-import com.qingning.sweetlime.ui.effect.LocalFlowingBackground
 import com.qingning.sweetlime.core.i18n.AppLanguage
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -83,9 +81,9 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+import com.qingning.sweetlime.ui.effect.tabBlurSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.qingning.sweetlime.ui.components.GlassDialog
-import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -117,7 +115,6 @@ fun SettingsScreen(
     var pendingBackup by remember { mutableStateOf<FavoritesBackupData?>(null) }
     var showRestoreDialog by remember { mutableStateOf(false) }
     var backupBusy by remember { mutableStateOf(false) }
-    val coroutineScope = rememberCoroutineScope()
     val textSaver = rememberTextSaver { ok ->
         backupBusy = false
         when (ok) {
@@ -131,8 +128,8 @@ fun SettingsScreen(
             backupBusy = false
             return@rememberFilePicker
         }
-        val text = decodeTextBytes(picked.bytes)
-        val data = FavoritesBackup.decode(text)
+        val text = decodeTextBytes(picked)
+        val data = FavoritesBackup.forImport(text)
         backupBusy = false
         if (data == null) {
             showToast(tr("导入失败：文件格式不对"))
@@ -147,7 +144,6 @@ fun SettingsScreen(
     val pageBackdrop = rememberBlurBackdrop()
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
-    val flowing = LocalFlowingBackground.current
 
     Scaffold(
         modifier = modifier
@@ -163,7 +159,7 @@ fun SettingsScreen(
                 ) {
                     GlassTopAppBar(
                         title = tr("设置"),
-                        backdrop = pageBackdrop,
+                        backdrop = tabBlurSource(pageBackdrop),
                         progressiveBlur = true,
                         expandable = true,
                         scrollBehavior = scrollBehavior,
@@ -399,8 +395,12 @@ fun SettingsScreen(
                     if (store == null) {
                         showToast(tr("导入失败：文件格式不对"))
                     } else {
-                        store.restore(pending)
-                        showToast(trf("已导入 {} 条收藏", pending.keys.size))
+                        val added = store.restore(pending)
+                        if (added != null) {
+                            showToast(trf("已新增 {} 条收藏、{} 个分组", added.items, added.groups))
+                        } else {
+                            showToast(tr("导入失败，请重试"))
+                        }
                     }
                 },
                 onDismissRequest = {
@@ -455,7 +455,7 @@ private fun RestoreConfirmDialog(
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = trf("将导入 {} 条收藏、{} 个分组，并覆盖当前的全部收藏。", itemCount, groupCount),
+                text = trf("备份含 {} 条收藏、{} 个分组。仅补充缺失内容，保留现有收藏和分组。", itemCount, groupCount),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceContainer,
                 modifier = Modifier.fillMaxWidth(),

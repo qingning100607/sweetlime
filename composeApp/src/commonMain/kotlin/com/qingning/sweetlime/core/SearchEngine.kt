@@ -64,33 +64,34 @@ sealed interface SearchHit {
 }
 
 object SearchEngine {
-    fun searchStyles(query: String, limit: Int = 120): List<SearchHit> =
-        search(query, query, limit).filter { it is SearchHit.Style || it is SearchHit.StyleCategory }
-    fun searchTools(query: String, limit: Int = 120): List<SearchHit> =
-        search(query, query, limit).filter {
-            it is SearchHit.Tool || it is SearchHit.SymbolCategory || it is SearchHit.Symbol || it is SearchHit.Hanzi
-        }
+    fun searchStyles(query: String, limit: Int = 120, checkActive: () -> Unit = {}): List<SearchHit> =
+        collect(query, query, limit, stylesEnabled = true, toolsEnabled = false, checkActive = checkActive)
+    fun searchTools(query: String, limit: Int = 120, checkActive: () -> Unit = {}): List<SearchHit> =
+        collect(query, query, limit, stylesEnabled = false, toolsEnabled = true, checkActive = checkActive)
     fun searchFavorites(
         query: String,
         keys: List<String>,
         groups: List<String>,
         limit: Int = 120,
+        checkActive: () -> Unit = {},
     ): List<SearchHit> {
         val q = query.trim().lowercase()
         if (q.isEmpty()) return emptyList()
         val out = ArrayList<SearchHit>()
         groups.forEach { group ->
+            checkActive()
             if (group.lowercase().contains(q)) {
                 out.add(SearchHit.FavoriteGroup(group, group, tr("收藏分组")))
             }
         }
         for (key in keys) {
+            checkActive()
             if (out.size >= limit) break
             val (styleId, input) = TransformItem.fromKey(key) ?: continue
             val style = TransformRegistry.byId(styleId) ?: continue
-            val output = style.transform(input)
             val title = style.title
             if (title.lowercase().contains(q) || input.lowercase().contains(q)) {
+                val output = style.transform(input)
                 val preview = if (input == output) {
                     output.listPreview()
                 } else {
@@ -106,7 +107,9 @@ object SearchEngine {
 
     private const val MAX_SYMBOLS = 40
 
-    fun search(query: String, input: String, limit: Int = 120): List<SearchHit> {
+    fun search(query: String, input: String, limit: Int = 120, checkActive: () -> Unit = {}): List<SearchHit> =
+        collect(query, input, limit, stylesEnabled = true, toolsEnabled = true, checkActive = checkActive)
+    private fun collect(query: String, input: String, limit: Int, stylesEnabled: Boolean, toolsEnabled: Boolean, checkActive: () -> Unit): List<SearchHit> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
         val lqId = q.lowercase().replace(" ", "")
@@ -117,7 +120,7 @@ object SearchEngine {
         val symbolCategories = ArrayList<SearchHit.SymbolCategory>()
         val symbols = ArrayList<SearchHit.Symbol>()
 
-        if (q.length == 1) {
+        if (toolsEnabled && q.length == 1) {
             val ch = q[0]
             val pinyin = PINYIN_MAP[ch]
             val chai = CHAI_MAP[ch]
@@ -138,7 +141,8 @@ object SearchEngine {
         }
 
         val matchedGroups = LinkedHashSet<StyleGroup>()
-        for (style in TransformRegistry.all) {
+        if (stylesEnabled) for (style in TransformRegistry.all) {
+            checkActive()
             val score = styleScore(style, q, lqId) ?: continue
             if (score == CATEGORY_ONLY) {
                 matchedGroups.add(style.group)
@@ -169,7 +173,8 @@ object SearchEngine {
             )
         }
 
-        outer@ for ((index, category) in SYMBOL_CATEGORIES.withIndex()) {
+        if (toolsEnabled) outer@ for ((index, category) in SYMBOL_CATEGORIES.withIndex()) {
+            checkActive()
             if (category.title.contains(q, ignoreCase = true)) {
                 symbolCategories.add(
                     SearchHit.SymbolCategory(
@@ -195,7 +200,8 @@ object SearchEngine {
         }
 
         val tools = ArrayList<SearchHit.Tool>()
-        for (tool in TOOL_ENTRIES) {
+        if (toolsEnabled) for (tool in TOOL_ENTRIES) {
+            checkActive()
             if (!tool.title.contains(q, ignoreCase = true) &&
                 !tool.summary.contains(q, ignoreCase = true)
             ) {

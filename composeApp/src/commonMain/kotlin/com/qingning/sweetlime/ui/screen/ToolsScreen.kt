@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.TOOL_ENTRIES
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -38,6 +38,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Search
 import com.qingning.sweetlime.ui.effect.overScrollTopAppBar
 import com.qingning.sweetlime.ui.effect.pageBackdropLayer
 import com.qingning.sweetlime.ui.effect.rememberBlurBackdrop
+import com.qingning.sweetlime.ui.effect.tabBlurSource
 
 @Composable
 fun ToolsScreen(
@@ -114,7 +115,7 @@ fun ToolsScreen(
         ) {
             GlassTopAppBar(
                 title = tr("工具"),
-                backdrop = pageBackdrop,
+                backdrop = tabBlurSource(pageBackdrop),
                 progressiveBlur = true,
                 expandable = true,
                 scrollBehavior = scrollBehavior,

@@ -5,6 +5,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun OpaqueDropdownPopupTheme(content: @Composable () -> Unit) {
+    if (com.qingning.sweetlime.ui.effect.LocalHasPicture.current && LocalGlassBackdrop.current != null) {
+        content()
+        return
+    }
     val colors = MiuixTheme.colorScheme
     MiuixTheme(
         colors = colors.copy(

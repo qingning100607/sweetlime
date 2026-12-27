@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.painter.Painter
 
+internal expect fun nameComparator(): Comparator<String>
 expect fun copyToClipboard(text: String)
 
 expect fun showToast(text: String)
@@ -24,6 +25,7 @@ expect suspend fun httpGetText(url: String): String?
 interface KeyValueStore {
     fun getString(key: String, defaultValue: String): String
     fun putString(key: String, value: String)
+    fun replaceStrings(values: Map<String, String>): Boolean = false
     fun getStringSet(key: String): Set<String>
     fun putStringSet(key: String, values: Set<String>)
     fun getBoolean(key: String, defaultValue: Boolean): Boolean
@@ -36,45 +38,17 @@ expect fun createKeyValueStore(): KeyValueStore
 
 expect fun applyPredictiveBack(enabled: Boolean)
 
-class PickedFile(
-    val name: String,
-    val bytes: ByteArray,
-
-    val handle: String? = null,
-
-    val charset: String? = null,
-) {
-
-    val text: String get() = decodeTextBytes(bytes)
-}
-
-class ArchiveEntry(
-
-    val path: String,
-    val isDirectory: Boolean,
-    val bytes: ByteArray,
-
-    val charset: String? = null,
-
-    val contentCharset: String? = null,
-)
-
 const val MAX_PICK_MEGABYTES = 32
 
-const val MAX_UNZIP_MEGABYTES = 96
 
-const val MAX_UNZIP_ENTRIES = 4096
 
 expect fun decodeTextBytes(bytes: ByteArray): String
 
 @Composable
-expect fun rememberFilePicker(onResult: (PickedFile?) -> Unit): () -> Unit
+expect fun rememberFilePicker(onResult: (ByteArray?) -> Unit): () -> Unit
 
-expect fun unzipEntries(bytes: ByteArray): List<ArchiveEntry>?
 
-expect suspend fun writeBackPickedFile(handle: String, bytes: ByteArray): Boolean
 
-expect suspend fun writeZipBackPickedFile(handle: String, entries: List<ArchiveEntry>): Boolean
 
 @Composable
 expect fun rememberLimeLogo(): Painter
@@ -82,7 +56,6 @@ expect fun rememberLimeLogo(): Painter
 @Composable
 expect fun rememberLanguageIcon(): Painter
 
-expect fun detectTextCharset(bytes: ByteArray): String
 
 data class HttpResponse(val text: String, val finalUrl: String)
 
@@ -97,7 +70,6 @@ expect suspend fun downloadToDownloads(
     onProgress: (Float) -> Unit = {},
 ): String?
 
-expect fun encodeTextToBytes(text: String, charsetName: String): ByteArray
 
 @Composable
 expect fun rememberTextSaver(onResult: (Boolean?) -> Unit): (fileName: String, text: String) -> Unit

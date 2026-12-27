@@ -1,7 +1,7 @@
 {
-  "version": "2.9.99",
-  "url": "https://github.com/qingning100607/sweetlime/releases/tag/v2.9.99",
-  "apk": "https://github.com/qingning100607/sweetlime/releases/download/v2.9.99/SweetLime-release.apk",
-  "notes": "• 修复字符素材二级页在界面缩放 100% 以上时字符溢出屏幕右侧的问题\n• 字符素材改为铺满整行不留空形式\n• 设置页新增备份与恢复收藏数据\n• 修复备份时条数比实际显示数量多的问题\n• 其它细节优化",
+  "version": "3.0.1",
+  "url": "https://github.com/qingning100607/sweetlime/releases/tag/v3.0.1",
+  "apk": "https://github.com/qingning100607/sweetlime/releases/download/v3.0.1/SweetLime-release.apk",
+  "notes": "• 新增自定义背景图，支持缩放、拖动、独立开关及色彩调节\n• 支持独立调节卡片模糊和深浅色不透明度，点击数值可精确输入\n• 优化壁纸渲染、玻璃弹窗、顶栏渐进模糊及 Tab 切换效果\n• 收藏新增固定置顶、拖拽排序、组内排序、批量管理及全部展开与折叠\n• 取消收藏和删除分组支持撤销，恢复备份改为合并导入\n• 优化大分组加载、分范围搜索及内容查重性能\n• 修复收藏分组删除残留，加强备份校验与文件读写保护\n• 清理冗余代码及其他细节优化",
   "note": "应用内「检查更新」的备用源。GitHub API 对匿名请求有频率限制（共享出口 IP 时很容易撞到），这个文件走 raw CDN，没有限制。发版时由 gh_release.py 自动更新。 url = 发布页；apk = 安装包直链（应用内直接下载用）。"
 }

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.qingning.sweetlime.core.tools.BmiCalculator
 import com.qingning.sweetlime.core.tools.BmiLevel
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton

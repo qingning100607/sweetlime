@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.qingning.sweetlime.core.tools.Base64Codec
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 
 @Composable
 internal fun Base64ToolScreen(onCopyText: (String, String) -> Unit) {

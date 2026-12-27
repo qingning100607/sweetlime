@@ -18,7 +18,7 @@ import com.qingning.sweetlime.core.listPreview
 import com.qingning.sweetlime.data.FavoritesStore
 import com.qingning.sweetlime.ui.components.GlassTopBarScaffold
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
+import com.qingning.sweetlime.ui.components.WallpaperCard as Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -38,14 +38,11 @@ fun FavoriteGroupScreen(
     onCopy: (TransformItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val keys = favorites.keys.filter { favorites.groupOf(it) == group }
-    val items = remember(keys) {
-        keys.mapNotNull { key ->
-            val (styleId, input) = TransformItem.fromKey(key) ?: return@mapNotNull null
-            val style = TransformRegistry.byId(styleId) ?: return@mapNotNull null
-            TransformItem(styleId, style.title, input, style.transform(input))
+    val keys = remember(group, favorites) {
+        androidx.compose.runtime.derivedStateOf {
+            favorites.sortedItems(favorites.keys.filter { favorites.groupOf(it) == group })
         }
-    }
+    }.value
     val title = if (group.isEmpty()) tr("未分组") else group
     GlassTopBarScaffold(title = title, onBack = onBack, modifier = modifier) { topPadding ->
         LazyColumn(
@@ -55,9 +52,9 @@ fun FavoriteGroupScreen(
             contentPadding = PaddingValues(top = topPadding, bottom = 48.dp),
         ) {
             item(key = "favorite_group_count") {
-                SmallTitle(text = trf("已收藏 {} 条", items.size))
+                SmallTitle(text = trf("已收藏 {} 条", keys.size))
             }
-            if (items.isEmpty()) {
+            if (keys.isEmpty()) {
                 item(key = "favorite_group_empty") {
                     Card(
                         modifier = Modifier
@@ -73,7 +70,13 @@ fun FavoriteGroupScreen(
                     }
                 }
             } else {
-                items(items, key = { it.key }) { item ->
+                items(keys, key = { it }) { key ->
+                    val pair = remember(key) { TransformItem.fromKey(key) } ?: return@items
+                    val style = TransformRegistry.byId(pair.first) ?: return@items
+                    val output = androidx.compose.runtime.produceState<String?>(null, key) {
+                        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { style.transform(pair.second) }
+                    }.value
+                    val item = TransformItem(pair.first, style.title, pair.second, output.orEmpty())
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -82,10 +85,10 @@ fun FavoriteGroupScreen(
                     ) {
                         BasicComponent(
                             title = item.styleTitle,
-                            summary = item.output.listPreview(),
-                            onClick = { onOpen(item) },
+                            summary = output?.listPreview() ?: tr("载入中"),
+                            onClick = { if (output != null) onOpen(item) },
                             endActions = {
-                                IconButton(onClick = { onCopy(item) }) {
+                                IconButton(onClick = { if (output != null) onCopy(item) }) {
                                     Icon(
                                         imageVector = MiuixIcons.Symbol.Copy.toImageVector(),
                                         contentDescription = tr("复制"),
